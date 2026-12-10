@@ -1638,7 +1638,7 @@ function goVenue() { build(); LV.snap = true; human.pos.copy(P(VX, VZ + 34)); hu
   LV.msg(LV.myCourt ? 'Você chegou ao ' + String($s.CR.tour.name).replace(/ · .*$/, '') + '. Sua partida (' + LV.myCourt.round + ') é na ' + LV.myCourt.name + ': siga a seta verde.' : 'Você chegou ao local do torneio.'); }
 function goHome() { LV.snap = true; human.pos.copy(P(0, 1.5)); human.vel.set(0, 0, 0); human.feet = null; LV.camYaw = 0; LV.camPitch = .9; LV.zoom = 9; LV.where = ''; LV.msg('De volta para casa.'); }
 function exit(toCareer = true) {
-  if (!LV.on) return;
+  if (!LV.on) return; tipHide();
   { const t = $s.CR && $s.CR.tour; if ($s.CR) $s.CR.livrePos = { x: +(human.pos.x - H0.x).toFixed(2), z: +(human.pos.z - H0.z).toFixed(2), yaw: LV.yaw || 0, camYaw: LV.camYaw || 0, camPitch: LV.camPitch, zoom: LV.zoom, ride: LV.ride || 'pe', day: dayKey(), tour: t && !t.pending && !t.done ? String(t.name) : '' }; }
   LV.on = false; human.ride = null; LV.jy = 0; LV.jv = 0; LV.trick = null; LV.lastEn = LV.lastMo = null; if (LV.rideMesh) { scene.remove(LV.rideMesh); LV.rideMesh = null; } LV.ride = 'pe'; human.model.group.visible = true; human.liftY = 0; if (LV.saved) SEA.visible = LV.saved.sea; envShow(); if (LV.bag) LV.bag.visible = false; S.mode = 'menu'; document.body.classList.remove('livre');
   [partner, cpuA, cpuB].forEach(p => { if (p) { p.livreHide = false; if (p.model) p.model.group.visible = true; } });
@@ -1808,11 +1808,44 @@ function clkTick(dt) {
   dnApply(true);
   if ((DN.clkT -= dt) <= 0) { DN.clkT = .5; const el = document.querySelector('#livreHud .lv-clock'); if (el) { const h = Math.floor(c.m / 60), mi = Math.floor(c.m % 60); el.textContent = (dnK().n > .5 ? '🌙 ' : dnK().d > .3 ? '🌇 ' : '☀️ ') + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'); } }
 }
+// ---------- dicas contextuais: aparecem uma vez (por carreira) quando algo novo fica disponível ----------
+const TIPS = [
+  { id: 'andar', t: '🚶 O bairro é seu', x: 'WASD anda, Shift corre, Espaço pula e E interage com os círculos. Segure a roda do mouse para girar a câmera e role para aproximar. M abre as missões.', on: () => true },
+  { id: 'missao', t: '📋 Missões', x: 'Pessoas com ❗ no mapa têm missões. Abra a lista com M e toque em ⓘ para ver o passo a passo de cada uma.', on: () => ($s.CR.missions || []).length > 0 },
+  { id: 'veiculo', t: '🛹 Skate e bike', x: 'V troca de veículo. No skate e na bike, Espaço pula (passa por cima de bancos); no skate o pulo às vezes vira manobra.', on: () => crLife('skate') || crLife('bike') },
+  { id: 'carro', t: '🚗 Carro', x: 'V também chama o carro: ele só anda pela rua. Na garagem você escolhe qual carro usar.', on: () => crLife('carro') },
+  { id: 'garagem', t: '🏎️ Garagem', x: 'Na garagem você compra modelos novos (cada um com velocidade própria) e escolhe o que vai para a rua. O portão abre direto para a calçada.', on: () => crHomeHas('garagem') },
+  { id: 'heli', t: '🚁 Heliponto', x: 'Com torneio na semana, vá até o helicóptero e aperte E para voar direto para o local do torneio.', on: () => crHomeHas('heliponto') },
+  { id: 'torneio', t: '🏟️ Dia de torneio', x: 'Siga a seta verde até a sua quadra e aperte E para jogar. Entre as partidas dá para passear pelo complexo.', on: () => !!LV.myCourt },
+  { id: 'evento', t: '🎉 Eventos ao vivo', x: 'Ícones piscando no mapa são eventos com hora marcada (torneio da praça, luau, festival, skate, show). Chegue no horário e aperte E.', on: () => liveEvents().some(e => evShow(e)) },
+  { id: 'noite', t: '🌙 Noite no bairro', x: 'À noite os postes e as praças acendem; partidas na praça viram jogo noturno com refletores. O dia acaba à meia-noite: durma na cama.', on: () => nightNow() },
+  { id: 'foto', t: '📸 Modo foto', x: 'Aperte F (ou 📸) para tirar fotos com filtros e postar: curtidas e seguidores crescem com a sua fama, e podem render publis.', on: () => ($s.CR.week || 0) + ($s.CR.season || 0) * 53 > 1 || clk().m > 10 * 60 },
+  { id: 'base', t: '🎓 Academia de base', x: 'Seu complexo de 10 quadras: dá para dar aulas e treinar lá, e as galerias mostram os seus títulos.', on: () => crInv('ct') >= 3 },
+  { id: 'social', t: '🤝 Projeto social', x: 'Visitar o projeto social rende fama e as crianças lembram de você: uma delas cresce e vira jogadora.', on: () => crLife('social') },
+];
+const TIP = { t: 0, cur: null };
+function tipCheck(dt) {
+  const C = $s.CR; if (!C || C.tipsOff || LV.photo || TIP.cur) return;
+  if ((TIP.t -= dt) > 0) return; TIP.t = 1.5;
+  C.tips = C.tips || {};
+  const t = TIPS.find(k => !C.tips[k.id] && (() => { try { return k.on(); } catch (e) { return false; } })()); if (!t) return;
+  TIP.cur = t; C.tips[t.id] = 1; tipShow(t);
+}
+function tipShow(t) {
+  let el = document.getElementById('livreTip');
+  if (!el) { el = document.createElement('div'); el.id = 'livreTip'; el.className = 'lv-tip'; document.body.appendChild(el);
+    el.addEventListener('click', e => { const b = e.target.closest('[data-tip]'); if (!b) return; if (b.dataset.tip === 'off') { $s.CR.tipsOff = true; LV.msg('Dicas desligadas. Dá para religar em Ajustes da carreira.'); } tipHide(); }); }
+  el.innerHTML = '<b>' + t.t + '</b><p>' + t.x + '</p><div><button type="button" class="cta xs" data-tip="ok">Entendi</button><button type="button" class="ghost xs" data-tip="off">Não mostrar dicas</button></div>';
+  el.hidden = false; TIP.hideT = 20;
+}
+function tipHide() { const el = document.getElementById('livreTip'); if (el) el.hidden = true; TIP.cur = null; TIP.t = 4; }
+function tipTick(dt) { if (TIP.cur && (TIP.hideT -= dt) <= 0) tipHide(); tipCheck(dt); }
+
 // ---------- a cada quadro ----------
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 function tick(dt) {
   if (!LV.on) return;
-  LV.lastDt = dt; clkTick(dt); evRefresh();
+  LV.lastDt = dt; clkTick(dt); evRefresh(); tipTick(dt);
   // os outros jogadores somem
   [partner, cpuA, cpuB].forEach(p => { if (p && p.livreHide) { if (p.model) p.model.group.visible = false; if (p.skin) { p.skin.holder.visible = false; p.skin.racket.visible = false; } } });
   const k = LV.keys, run = k.shift;

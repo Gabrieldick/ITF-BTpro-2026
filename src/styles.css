@@ -1559,3 +1559,11 @@ body.hero-menu #menu[data-step="home"] .tiles { align-items: stretch; } body.her
   .hub-nav .crn-it { padding-top: 5px; padding-bottom: 5px; min-height: 0; }
   .hub-nav .crn-brand { padding-top: 8px; padding-bottom: 6px; }
 }
+
+/* dicas contextuais do mundo livre */
+.lv-tip { position: fixed; left: 50%; top: 168px; transform: translateX(-50%); z-index: 45; width: min(440px, calc(100vw - 24px)); display: grid; gap: 6px; padding: 12px 14px; border-radius: 8px;
+  background: rgba(8, 20, 50, .94); border: 1px solid rgba(120, 170, 255, .35); border-left: 4px solid var(--ui-acc, #2bb5ff); color: var(--ui-text, #fff); box-shadow: 0 10px 30px rgba(0,0,0,.35); }
+.lv-tip[hidden], body.lv-photo .lv-tip, body:not(.livre) .lv-tip { display: none; }
+.lv-tip b { font: 800 15px var(--f-ui); letter-spacing: .03em; }
+.lv-tip p { margin: 0; font: 14px/1.4 var(--f-ui-body); opacity: .92; }
+.lv-tip div { display: flex; gap: 8px; }
