@@ -1064,10 +1064,11 @@ function renderCloud() {
   if (!CL.sess) {
     // redesenha com mensagem nova (erro, "Entrando…"): mantém o e-mail e a senha digitados e o foco
     const keepE = $('clEmail') ? $('clEmail').value : '', keepP = $('clPw') ? $('clPw').value : '', keepF = document.activeElement && document.activeElement.id;
-    const up = CL.mode === 'up', keepP2 = $('clPw2') ? $('clPw2').value : '';
+    const up = (CL.mode || 'up') === 'up', keepP2 = $('clPw2') ? $('clPw2').value : '';
     box.innerHTML = '<div class="cr-cloud-in cl-auth">'
+      + '<div class="cl-why"><b>Crie sua conta para:</b><ul><li><i>👥</i>Conectar com seus amigos, conversar e mandar convites</li><li><i>🏆</i>Jogar torneios e partidas online e subir no ranking global</li><li><i>☁️</i>Salvar suas carreiras na nuvem e continuar em qualquer aparelho</li><li><i>⭐</i>Ganhar nível e somar vitórias no seu perfil</li></ul></div>'
       + '<div class="cl-tabs" role="tablist"><button type="button" role="tab" class="' + (up ? '' : 'on') + '" data-cl-mode="in">Já tenho conta</button><button type="button" role="tab" class="' + (up ? 'on' : '') + '" data-cl-mode="up">✨ Criar conta nova</button></div>'
-      + (up ? '<b>Criar uma conta grátis</b><span>Só precisa de um e-mail e uma senha. Com a conta, as carreiras vão para a nuvem sozinhas, abrem em qualquer aparelho, e você ganha amigos, chat, nível e ranking no online.</span>'
+      + (up ? '<b>Criar uma conta grátis</b><span>Só precisa de um e-mail e uma senha.</span>'
             : '<b>Entrar na sua conta</b><span>Ainda não tem conta? Toque em <a href="#" data-cl-mode="up">Criar conta nova</a>: é grátis e leva um minuto.</span>')
       + '<div class="cr-login"><label>E-mail<input id="clEmail" class="cr-sel" type="email" placeholder="seu@email.com" autocomplete="email"></label>'
       + '<label>' + (up ? 'Crie uma senha (mínimo 6 caracteres)' : 'Senha') + '<input id="clPw" class="cr-sel" type="password" placeholder="' + (up ? 'mínimo 6 caracteres' : 'sua senha') + '" autocomplete="' + (up ? 'new-password' : 'current-password') + '"></label>'
@@ -1126,7 +1127,7 @@ function renderCloud() {
 // configurações vindas da conta (outro aparelho): atualiza o menu, a barra, os nomes e a câmera
 CL.onPrefs = () => { try { syncMenu(); applyMeterLook(); applyCam(); } catch (e) {} CL.msg = 'Configurações da sua conta aplicadas.'; if (CL.onChange) CL.onChange(); };
 // conta no menu principal: usa o mesmo quadro (move o elemento para a janela da conta e devolve ao fechar)
-const acctBtnTxt = () => { const b = $('btnAcct'); if (b) b.textContent = CL.sess ? '👤 ' + (CL.sess.email || 'Conta') : '👤 Entrar / criar conta'; };
+const acctBtnTxt = () => { const b = $('btnAcct'); if (!b) return; b.classList.toggle('in', !!CL.sess); b.innerHTML = CL.sess ? '<span>👤</span><span><small>Conectado</small>' + esc(CL.sess.email || 'Conta') + '</span>' : '<span>👤</span><span><small>Salve na nuvem · amigos · ranking</small>Entrar / criar conta</span>'; };
 $('btnAcct').addEventListener('click', () => { $('acctSlot').appendChild($('crCloud')); renderCloud(); $('acctOv').hidden = false; });
 $('acctClose').addEventListener('click', () => { $('acctOv').hidden = true; $('crAccount').appendChild($('crCloud')); acctBtnTxt(); });
 // login automático: a sessão fica guardada neste navegador; ao abrir o jogo ela é renovada e as carreiras/configurações sincronizam
