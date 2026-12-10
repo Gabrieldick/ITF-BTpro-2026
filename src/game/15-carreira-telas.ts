@@ -54,7 +54,7 @@ HIST.rerender = () => renderCareer(); HIST.saveSettings = () => saveSettings();
 LIVRE.friendly = null;
 function friendlyStart(v) {
   LIVRE.friendly = { pick: Object.assign({}, S.settings.pick), mode: S.settings.mode, racket: S.settings.racket, diff: S.settings.diff, kind: v.kind || 'treino', level: v.level, place: v.place, weak: !!v.weak };
-  S.inFriendly = true;
+  S.inFriendly = true; S.nightMatch = !!v.night; // praça à noite: jogo com refletores
   if (v.diff) S.settings.diff = v.diff; // praça: a galera joga no nível do dia
   S.venueOverride = v.venue || { indoor: true, hall: 'small', text: 'JOGO-TREINO' }; // o cenário do lugar (praça na cidade, arena coberta)
   livreExit(false); crSyncChars();
@@ -62,7 +62,7 @@ function friendlyStart(v) {
   el.menu.hidden = true; $('career').hidden = true; newMatch();
 }
 function friendlyBack() {
-  const f = LIVRE.friendly; if (!f) return false; LIVRE.friendly = null; S.venueOverride = null; S.inFriendly = false;
+  const f = LIVRE.friendly; if (!f) return false; LIVRE.friendly = null; S.venueOverride = null; S.inFriendly = false; S.nightMatch = false;
   const won = S.matchWinner === 0, played = S.matchWinner === 0 || S.matchWinner === 1, mst = Object.assign({}, (S.pstats || [])[0] || {}), games = S.score && S.score.games ? S.score.games.slice() : [0, 0], mMode = S.settings.mode;
   S.settings.pick = f.pick; S.settings.mode = f.mode; S.settings.racket = f.racket; S.settings.diff = f.diff;
   S.mode = 'menu'; S.paused = false; el.pause.hidden = true; el.over.hidden = true; hideBanner();

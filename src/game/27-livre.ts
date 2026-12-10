@@ -7,12 +7,12 @@
 import * as THREE from 'three';
 import { $s } from '../state';
 import { S } from './01-estado';
-import { camera, canvasTex, mat, scene, sun, SUN_DIR } from './02-render';
+import { camera, canvasTex, mat, scene, sun, SUN_DIR, hemi, HORIZON, renderer } from './02-render';
 import { cpuA, cpuB, human, partner } from './06-modelos';
 import { crInv, crLife, crTrain, crRest, crRestUntil, crCoach, crDateTxt, crTourT, crMyMatch, saveCareer, crSyncChars, crPlayMatch, crPartnerAct, crIsSemiOrFinal, crIsCentral, crTourDay, crTeamName, crNRounds, crRoundNames, crAddFama, crWorld, crCharOvr, crChar, crMeOvr, crBagCols, crBagCur, CARS, crCarOwned, crCarCur, crHome, crHomeHas, HOME_WALLS, HOME_FLOORS, TIERS } from './14-carreira';
 import { say, hush, HIST } from './26-historias';
 import { assignCharacters, applyRackets, applyPlayerStyle } from './07-glb';
-import { mergeStatic, sea as SEA, ENV } from './03-cenario';
+import { mergeStatic, sea as SEA, ENV, setSkyNight } from './03-cenario';
 import { arenaFor } from './09-interface';
 import { nameOf } from './00-base';
 
@@ -519,7 +519,7 @@ function pracaPlay(pl, ci = 0) {
   el.hidden = false; LV.modal = true;
   el.querySelector('[data-x]').onclick = () => { el.hidden = true; LV.modal = false; };
   el.querySelectorAll('[data-go]').forEach(bt => bt.onclick = () => { const md = bt.dataset.go; el.hidden = true; LV.modal = false; C.pracaDay[dk] = dayKey(); saveCareer();
-    if (LV.actions.friendly) LV.actions.friendly({ mate: md === 'fraco' ? weak.c.id : pick3[0].c.id, o1: pick3[1].c.id, o2: pick3[2].c.id, kind: 'praca', level: pracaLevel(pl, ci), diff: L.diff, place: pl.id, mode: md === 'simples' ? 'simples' : 'dupla', weak: md === 'fraco', venue: pl.kind === 'arena' || pl.kind === 'coberta' ? { indoor: true, hall: 'small', text: pl.name.toUpperCase() } : { urban: true, text: pl.name.toUpperCase() } }); });
+    if (LV.actions.friendly) LV.actions.friendly({ mate: md === 'fraco' ? weak.c.id : pick3[0].c.id, o1: pick3[1].c.id, o2: pick3[2].c.id, kind: 'praca', night: nightNow(), level: pracaLevel(pl, ci), diff: L.diff, place: pl.id, mode: md === 'simples' ? 'simples' : 'dupla', weak: md === 'fraco', venue: pl.kind === 'arena' || pl.kind === 'coberta' ? { indoor: true, hall: 'small', text: pl.name.toUpperCase() } : { urban: true, text: pl.name.toUpperCase() } }); });
 }
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const esc2 = t => String(t).replace(/[<>&]/g, '');
@@ -1604,14 +1604,46 @@ function exit(toCareer = true) {
   [partner, cpuA, cpuB].forEach(p => { if (p) { p.livreHide = false; if (p.model) p.model.group.visible = true; } });
   human.pos.set(.9, 0, 5.5); human.vel.set(0, 0, 0); human.feet = null; human.forceYaw = null;
   if (LV.savedPick) { S.settings.pick = LV.savedPick; S.settings.racket = LV.savedRacket; LV.savedPick = null; assignCharacters(); applyRackets(); applyPlayerStyle(); } // volta o boneco da partida rápida
-  hud(false);
+  hud(false); dnApply(false);
   if (toCareer) { document.body.classList.add('in-menu'); document.getElementById('career').hidden = false; if (LV.actions.render) LV.actions.render(); }
 }
 
+// ---------- relógio e ciclo de dia e noite ----------
+// o dia no mundo livre começa às 8h e o relógio anda 1,2 minuto de jogo por segundo (um dia inteiro ≈ 13 min); às 23h59
+// para até você dormir. Pôr do sol perto das 18h, noite das 19h30 às 5h: céu com estrelas, postes e janelas acesos
+const CLK_K = 1.2, DN = { L0: null, pl: null, glow: [], glowFor: null, clkT: 0 };
+function clk() { const C = $s.CR; if (!C.clk || C.clk.d !== dayKey()) C.clk = { d: dayKey(), m: 8 * 60 }; return C.clk; }
+const sstep = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+function dnK(m) { const h = (m == null ? clk().m : m) / 60, n = Math.max(sstep(18.6, 19.8, h), 1 - sstep(4.8, 6.2, h)), d = Math.max(0, 1 - Math.abs(h - 18.4) / 1.3) + Math.max(0, 1 - Math.abs(h - 6) / 1) * .7; return { n, d: Math.min(1, d) * (1 - n * .6) }; }
+const nightNow = () => dnK().n > .5;
+const _c1 = new THREE.Color(), _c2 = new THREE.Color();
+function dnApply(on) {
+  if (!DN.L0) DN.L0 = { sun: sun.intensity, sunC: sun.color.clone(), hemi: hemi.intensity, hemiC: hemi.color.clone(), fog: scene.fog.color.clone(), env: scene.environmentIntensity ?? 1, expo: renderer.toneMappingExposure };
+  const L = DN.L0;
+  if (!on) { setSkyNight(0, 0); sun.intensity = L.sun; sun.color.copy(L.sunC); hemi.intensity = L.hemi; hemi.color.copy(L.hemiC); scene.fog.color.copy(HORIZON); scene.environmentIntensity = L.env; renderer.toneMappingExposure = L.expo; if (DN.pl) DN.pl.intensity = 0; DN.glow.forEach(([m, b]) => { m.emissiveIntensity = b; }); return; }
+  const { n, d } = dnK();
+  setSkyNight(n, d);
+  sun.intensity = L.sun * (1 - .88 * n) * (1 - .3 * d); sun.color.copy(L.sunC).lerp(_c1.set('#ff9a5a'), d * .7);
+  hemi.intensity = L.hemi * (1 - .5 * n); hemi.color.copy(L.hemiC).lerp(_c1.set('#6f80c0'), n).lerp(_c2.set('#ffb08a'), d * .4);
+  scene.environmentIntensity = L.env * (1 - .85 * n); renderer.toneMappingExposure = L.expo * (1 - .3 * n);
+  scene.fog.color.copy(HORIZON).lerp(_c1.set('#0d1430'), n).lerp(_c2.set('#e89a70'), d * .5);
+  if (DN.glowFor !== LV.group && LV.group) { DN.glow = []; LV.group.traverse(o => { const ms = o.material ? (Array.isArray(o.material) ? o.material : [o.material]) : []; ms.forEach(m => { if (m && m.emissiveIntensity > 0 && m.emissive && (m.emissive.r + m.emissive.g + m.emissive.b) > .5 && !DN.glow.some(x => x[0] === m)) DN.glow.push([m, m.emissiveIntensity]); }); }); DN.glowFor = LV.group; }
+  DN.glow.forEach(([m, b]) => { m.emissiveIntensity = b * (1 + 2.4 * n); });
+  if (!DN.pl) { DN.pl = new THREE.PointLight('#ffd9a8', 0, 26, 1.6); scene.add(DN.pl); }
+  DN.pl.intensity = n * 60; DN.pl.position.set(human.pos.x, 5, human.pos.z);
+}
+function clkTick(dt) {
+  const c = clk(), m0 = c.m; c.m = Math.min(23 * 60 + 59, c.m + dt * CLK_K);
+  if (m0 < 23 * 60 && c.m >= 23 * 60) LV.msg('🌙 Já são 23h. Hora de ir para a cama (ou o dia termina de qualquer jeito à meia-noite).');
+  if (m0 < 18 * 60 && c.m >= 18 * 60) LV.msg('🌇 O sol está se pondo. À noite as praças acendem os refletores.');
+  dnApply(true);
+  if ((DN.clkT -= dt) <= 0) { DN.clkT = .5; const el = document.querySelector('#livreHud .lv-clock'); if (el) { const h = Math.floor(c.m / 60), mi = Math.floor(c.m % 60); el.textContent = (dnK().n > .5 ? '🌙 ' : dnK().d > .3 ? '🌇 ' : '☀️ ') + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'); } }
+}
 // ---------- a cada quadro ----------
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 function tick(dt) {
   if (!LV.on) return;
+  clkTick(dt);
   // os outros jogadores somem
   [partner, cpuA, cpuB].forEach(p => { if (p && p.livreHide) { if (p.model) p.model.group.visible = false; if (p.skin) { p.skin.holder.visible = false; p.skin.racket.visible = false; } } });
   const k = LV.keys, run = k.shift;
@@ -2019,7 +2051,7 @@ function hud(on) {
   let el = document.getElementById('livreHud');
   if (!el) {
     el = document.createElement('div'); el.id = 'livreHud';
-    el.innerHTML = '<div class="lv-top"><div class="lv-stat"><div class="lv-cal"><small></small><b></b><span></span></div><div class="lv-info"><b class="lv-where"></b><div class="lv-week"></div><div class="lv-next"></div></div><div id="livreGo" class="lv-go" hidden title="Direção da sua quadra"><i>➤</i><small>sua quadra</small><b></b></div></div>'
+    el.innerHTML = '<div class="lv-top"><div class="lv-stat"><div class="lv-cal"><small></small><b></b><span></span><em class="lv-clock"></em></div><div class="lv-info"><b class="lv-where"></b><div class="lv-week"></div><div class="lv-next"></div></div><div id="livreGo" class="lv-go" hidden title="Direção da sua quadra"><i>➤</i><small>sua quadra</small><b></b></div></div>'
       + '<div class="lv-res"><div class="lv-k lv-en" title="Energia"><span class="lv-ico">⚡</span><span class="lv-bar"><i></i></span><b></b><em class="lv-dl"></em></div><div class="lv-k lv-mo" title="Dinheiro"><span class="lv-ico">💰</span><b></b><em class="lv-dl"></em></div></div>'
       + '<div class="lv-btns"><button type="button" class="ghost sm" id="livreMis" title="Missões (M)">📋 <span></span></button><button type="button" class="ghost sm" id="livreCfg" title="Configurações">⚙️</button><button type="button" class="ghost sm" id="livreExit">Voltar à carreira (Esc)</button></div></div>'
       + '<div id="livrePrompt" class="lv-prompt" hidden><kbd>E</kbd><span></span></div><div id="livreMsg" class="lv-msg" hidden></div>'

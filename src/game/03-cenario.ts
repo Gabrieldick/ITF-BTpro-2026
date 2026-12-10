@@ -59,7 +59,7 @@ setTimeout(() => confMesh(), 0); // o confete já existe (escondido) para o aque
 // (antes ele vinha primeiro e as nuvens eram calculadas na tela inteira, embaixo da areia e da quadra)
 const SKY_VS = 'varying vec3 vDir; void main(){ vDir = position; vec4 w = modelMatrix*vec4(position,1.); gl_Position = (projectionMatrix*viewMatrix*w).xyww; }';
 const SKY_FS = [
-  'uniform vec3 sunDir; uniform float time; uniform float ground; uniform float cloudsOn; varying vec3 vDir;',
+  'uniform vec3 sunDir; uniform float time; uniform float ground; uniform float cloudsOn; uniform float night; uniform float dusk; varying vec3 vDir;',
   'float h21(vec2 p){ p = fract(p*vec2(123.34, 456.21)); p += dot(p, p+45.32); return fract(p.x*p.y); }',
   'float n2(vec2 p){ vec2 i = floor(p), f = fract(p); vec2 u = f*f*(3.-2.*f);',
   ' return mix(mix(h21(i), h21(i+vec2(1.,0.)), u.x), mix(h21(i+vec2(0.,1.)), h21(i+vec2(1.,1.)), u.x), u.y); }',
@@ -82,17 +82,22 @@ const SKY_FS = [
   '  c = mix(c, cc, cov*0.9);',
   ' }',
   ' if (d.y < 0.) c = mix(hor, vec3(0.50, 0.42, 0.30), ground*smoothstep(0., -0.25, d.y));',
+  ' c = mix(c, c*vec3(1.2, .7, .5) + vec3(.35, .12, .02)*(1. - pow(h, .35)), dusk);',
+  ' vec3 nc = mix(vec3(0.06, 0.08, 0.17), vec3(0.01, 0.015, 0.06), pow(h, .5));',
+  ' vec2 sg = floor(d.xz/(d.y + .06)*160.); nc += vec3(.9)*step(.9965, h21(sg))*smoothstep(.04, .3, d.y);',
+  ' c = mix(c, nc, night);',
   ' gl_FragColor = vec4(c, 1.);',
   ' #include <colorspace_fragment>',
   '}'].join('\n');
 function skyMaterial(ground) {
   return new THREE.ShaderMaterial({
     side: THREE.BackSide, depthWrite: false, toneMapped: false, fog: false,
-    uniforms: { sunDir: { value: SUN_DIR }, time: { value: 0 }, ground: { value: ground }, cloudsOn: { value: 1 } },
+    uniforms: { sunDir: { value: SUN_DIR }, time: { value: 0 }, ground: { value: ground }, cloudsOn: { value: 1 }, night: { value: 0 }, dusk: { value: 0 } },
     vertexShader: SKY_VS, fragmentShader: SKY_FS,
   });
 }
 const sky = new THREE.Mesh(new THREE.SphereGeometry(1500, 48, 24), skyMaterial(0));
+function setSkyNight(n, d) { sky.material.uniforms.night.value = n; sky.material.uniforms.dusk.value = d; }
 sky.renderOrder = 1000; sky.frustumCulled = false;
 scene.add(sky);
 // luz ambiente e reflexos a partir de uma cópia do céu
@@ -935,12 +940,18 @@ const COURT_BOX = [-7, 7, -12.5, 12.5]; // a mesma área da areia da quadra (CS)
 // altura do teto do ginásio (0 = céu aberto); usada pelo lob lunar do modo Caos
 const ROOF = { h: 0 };
 function indoorHall(a) {
-  if (LIGHT0.sun === null) { LIGHT0.sun = sun.intensity; LIGHT0.hemi = hemi.intensity; LIGHT0.hemiC = hemi.color.clone(); LIGHT0.hemiG = hemi.groundColor.clone(); }
+  if (LIGHT0.sun === null) { LIGHT0.sun = sun.intensity; LIGHT0.hemi = hemi.intensity; LIGHT0.hemiC = hemi.color.clone(); LIGHT0.hemiG = hemi.groundColor.clone(); LIGHT0.sunC = sun.color.clone(); }
   const on = !!a.indoor;
   sky.visible = !on; sea.visible = !on && !a.urban;
   sun.intensity = on ? LIGHT0.sun * .62 : LIGHT0.sun; hemi.intensity = on ? LIGHT0.hemi * 1.35 : LIGHT0.hemi;
   hemi.color.copy(on ? col('#f4f1ea') : LIGHT0.hemiC); hemi.groundColor.copy(on ? col('#b9bcbf') : a.urban ? col('#a8a294') : LIGHT0.hemiG);
   ROOF.h = 0;
+  // jogo noturno (praça à noite, vindo do mundo livre): céu escuro, ambiente azulado e a luz forte dos refletores
+  const nt = !on && !!S.nightMatch; setSkyNight(nt ? 1 : 0, 0);
+  if (LIGHT0.env == null) LIGHT0.env = scene.environmentIntensity ?? 1;
+  scene.environmentIntensity = nt ? LIGHT0.env * .3 : LIGHT0.env;
+  if (nt) { hemi.intensity = LIGHT0.hemi * .45; hemi.color.copy(col('#7d8fc4')); hemi.groundColor.copy(col('#3a3a46')); sun.intensity = LIGHT0.sun * .8; sun.color.copy(col('#f4f6ff')); scene.fog.color.copy(col('#0d1430')); }
+  else { sun.color.copy(LIGHT0.sunC || (LIGHT0.sunC = sun.color.clone())); scene.fog.color.copy(HORIZON); }
   if (!on) return;
   const small = a.hall === 'small';
   const HX = small ? 11.5 : 21, Z0 = small ? -20 : -26, Z1 = small ? 25 : 32, H = small ? 12.5 : 16, len = Z1 - Z0; // teto bem acima do lob mais alto (~9 m)
@@ -1199,4 +1210,4 @@ function setSide(flip) {
   SUN_DIR.set(SUN_BASE.x * k, SUN_BASE.y, SUN_BASE.z * k);
   seaMat.uniforms.zs.value = k;
 }
-export { mergeStatic, CROWD_SND, sandH, ENV, setSide, setNetHeight, setZoneLine, confetti, applyArena, cheerArena, updateArena, linesGroup, seaMat, sky, ROOF, setCourtSandDetail, ULTRA_U, sea, setSunElev };
+export { setSkyNight, LIGHT0, mergeStatic, CROWD_SND, sandH, ENV, setSide, setNetHeight, setZoneLine, confetti, applyArena, cheerArena, updateArena, linesGroup, seaMat, sky, ROOF, setCourtSandDetail, ULTRA_U, sea, setSunElev };
