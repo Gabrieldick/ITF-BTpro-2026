@@ -263,6 +263,35 @@ function joinInvite(code) {
 // ---------- tela ----------
 const dot = id => { const s = AM.pres[id] || 'off'; return '<i class="am-dot ' + s + '" title="' + ST_TXT[s] + '"></i>'; };
 const hhmm = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
+// ranking global (supabase/ranking.sql): geral e semana por saldo (vitórias − derrotas), nível por XP
+const RK = { tab: 'geral', rows: null, err: '', wk: '', loading: false };
+async function loadRank(tab) {
+  RK.tab = tab || RK.tab; RK.loading = true; RK.err = ''; render();
+  try {
+    if (RK.tab === 'semana' && !RK.wk) RK.wk = await sbRest('rpc/week_key', { method: 'POST', body: '{}' });
+    const q = RK.tab === 'nivel' ? 'order=xp.desc' : RK.tab === 'semana' ? 'wk=eq.' + encodeURIComponent(RK.wk) + '&wk_saldo=neq.0&order=wk_saldo.desc,wk_wins.desc' : 'order=saldo.desc,wins.desc';
+    RK.rows = await sbRest('profiles?select=user_id,username,wins,losses,saldo,wk_wins,wk_losses,wk_saldo,xp&username=not.is.null&' + q + '&limit=50') || [];
+  } catch (e) { RK.rows = null; RK.err = /saldo|wk|week_key|column|function/i.test(e.message || '') ? 'O ranking ainda não foi ativado no servidor (falta rodar supabase/ranking.sql no Supabase).' : 'Não deu para carregar o ranking. Confira a conexão.'; }
+  RK.loading = false; render();
+}
+function rankHTML() {
+  const tabs = [['geral', 'Geral'], ['semana', 'Semana'], ['nivel', 'Nível']].map(([k, n]) => '<button type="button" class="' + (RK.tab === k ? 'cta' : 'ghost') + ' xs" data-am="rktab" data-id="' + k + '">' + n + '</button>').join('');
+  let b;
+  if (RK.loading) b = '<p class="am-note">Carregando…</p>';
+  else if (RK.err) b = '<p class="am-note">' + esc(RK.err) + '</p>';
+  else if (!RK.rows || !RK.rows.length) b = '<p class="am-note">' + (RK.tab === 'semana' ? 'Ninguém jogou online nesta semana ainda. Seja o primeiro!' : 'Ainda sem jogadores no ranking.') + '</p>';
+  else {
+    const me = RK.rows.findIndex(r => r.user_id === AM.me);
+    b = '<div class="am-rk">' + RK.rows.map((r, i) => {
+      const w = RK.tab === 'semana' ? r.wk_wins : r.wins, l = RK.tab === 'semana' ? r.wk_losses : r.losses, sd = w - l;
+      const val = RK.tab === 'nivel' ? 'Nv ' + lvOf(r.xp || 0).L : (sd > 0 ? '+' : '') + sd;
+      return '<div class="am-rkr' + (r.user_id === AM.me ? ' me' : '') + '"><em>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + 'º') + '</em><span>@' + esc(r.username) + '</span><small>' + w + 'V ' + l + 'D</small><b>' + val + '</b></div>';
+    }).join('') + '</div>' + (me < 0 ? '<p class="am-note">Você ainda não está entre os 50 primeiros.</p>' : '');
+  }
+  return '<div class="am-chathead"><button type="button" class="ghost sm" data-am="back">‹ Amigos</button><b>🏆 Ranking global</b></div><div class="am-row am-rktabs">' + tabs + '</div>'
+    + '<p class="am-note">' + (RK.tab === 'nivel' ? 'Quem tem mais XP no online.' : 'Ordenado pelo saldo (vitórias − derrotas) ' + (RK.tab === 'semana' ? 'desta semana (zera na segunda).' : 'de todos os tempos.')) + '</p>' + b;
+}
+
 function render() {
   const box = $('amBody'); if (!box || !AM.open) return;
   let h = '';
@@ -276,6 +305,8 @@ function render() {
     h = '<div class="am-sec"><b>' + (AM.name ? 'Trocar nome de usuário' : 'Escolha seu nome de usuário') + '</b><p class="am-note">É como seus amigos te acham. Único entre todas as contas: 3 a 16 caracteres (letras, números, _ ou ponto).</p>'
       + '<div class="am-row"><input id="amName" type="text" maxlength="16" placeholder="ex.: gabriel_bt" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="done" value="' + esc(AM.name || '') + '" autocomplete="off"><button type="button" class="cta sm" data-am="name">Salvar</button></div>'
       + (AM.name ? '<button type="button" class="ghost sm" data-am="cancelname">Cancelar</button>' : '') + '</div>';
+  } else if (AM.view === 'rank') {
+    h = rankHTML();
   } else if (AM.view === 'chat' && AM.chat) {
     const f = AM.friends.find(x => x.id === AM.chat) || { name: '?' }, l = AM.msgs[AM.chat] || [], room = myRoom();
     h = '<div class="am-chathead"><button type="button" class="ghost sm" data-am="back">‹ Amigos</button>' + dot(AM.chat) + '<b>' + esc(f.name) + '</b><span class="am-sub">' + actTxt(AM.chat) + '</span></div>' + (fRoom(AM.chat) ? '<button type="button" class="cta sm" data-am="join" data-code="' + esc(fRoom(AM.chat)) + '">Entrar na sala ' + esc(fRoom(AM.chat)) + '</button>' : '')
@@ -290,7 +321,7 @@ function render() {
     const inc = AM.friends.filter(f => f.st === 'pending-in'), out = AM.friends.filter(f => f.st === 'pending-out'), ok = AM.friends.filter(f => f.st === 'ok'), room = myRoom();
     const order = { on: 0, dnd: 1, away: 2, off: 3 };
     ok.sort((a, b) => (order[AM.pres[a.id] || 'off'] - order[AM.pres[b.id] || 'off']) || a.name.localeCompare(b.name));
-    h = '<div class="am-me"><span>Você: <b>@' + esc(AM.name) + '</b></span><button type="button" class="ghost xs" data-am="editname">trocar</button>' + wlTxt() + lvBar(LV.xp, true)
+    h = '<div class="am-me"><span>Você: <b>@' + esc(AM.name) + '</b></span><button type="button" class="ghost xs" data-am="editname">trocar</button><button type="button" class="ghost xs" data-am="rank">🏆 Ranking</button>' + wlTxt() + lvBar(LV.xp, true)
       + '<select id="amSt"><option value="auto">🟢 Online (ausente após 3 min fora)</option><option value="dnd">⛔ Não perturbe (sem som)</option><option value="invis">⚪ Aparecer offline</option></select></div>'
       + '<div class="am-row"><input id="amAdd" type="text" maxlength="17" placeholder="Adicionar amigo pelo nome de usuário" autocomplete="off" autocapitalize="none" spellcheck="false" enterkeyhint="send"><button type="button" class="cta sm" data-am="add">Adicionar</button></div>'
       + (inc.length ? '<div class="am-sec"><b>Pedidos de amizade</b>' + inc.map(f => '<div class="am-fr"><span>@' + esc(f.name) + '</span><span class="am-act"><button type="button" class="cta xs" data-am="accept" data-id="' + f.id + '">Aceitar</button><button type="button" class="ghost xs" data-am="decline" data-id="' + f.id + '">Recusar</button></span></div>').join('') + '</div>' : '')
@@ -363,6 +394,8 @@ function closePanel() { AM.open = false; $('amPanel').hidden = true; }
     else if (a === 'decline') unfriend(id);
     else if (a === 'remove') { if (confirm('Desfazer a amizade?')) unfriend(id); }
     else if (a === 'chat') { AM.view = 'chat'; AM.chat = id; render(); setTimeout(() => { const i = $('amText'); if (i) i.focus(); }, 0); }
+    else if (a === 'rank') { AM.view = 'rank'; loadRank(); }
+    else if (a === 'rktab') loadRank(id);
     else if (a === 'back') { AM.view = 'list'; AM.chat = null; render(); }
     else if (a === 'send') sendText();
     else if (a === 'invite' && myRoom()) send(AM.chat, myRoom(), 'invite');
@@ -373,4 +406,4 @@ function closePanel() { AM.open = false; $('amPanel').hidden = true; }
   if (CL.sess) loadAll();
 }
 // para testes no console
-window.__pdoAM = { AM, loadAll, render, openPanel };
+window.__pdoAM = { AM, loadAll, render, openPanel, loadRank, RK };
