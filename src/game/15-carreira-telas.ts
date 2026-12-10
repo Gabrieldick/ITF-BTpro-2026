@@ -1433,10 +1433,12 @@ document.body.appendChild(hubNav);
 function hubPage() {
   if (!S || (S.mode !== 'menu' && S.mode !== 'hub')) return null;
   for (const k in HUB_OV) if (!$(HUB_OV[k]).hidden) return k;
-  const m = $('menu'); if (!m.hidden && ['q', 'cfg', 'keys', 'help'].includes(m.dataset.step)) return m.dataset.step === 'keys' ? 'cfg' : m.dataset.step;
+  const m = $('menu'); if (!m.hidden && ['home', 'q', 'cfg', 'keys', 'help'].includes(m.dataset.step)) return m.dataset.step === 'keys' ? 'cfg' : m.dataset.step;
+  if (!$('career').hidden && !$s.CR) return 'career'; // carreira sem save aberto (conta, carregar, criar): mesmo menu lateral
   return null;
 }
 function hubLeave() {
+  if (!$('career').hidden && !$s.CR) { $('career').hidden = true; }
   if (!$('champ').hidden) $('btnChampBack').click(); if (!$('online').hidden) $('onBack').click(); if (!$('drillPick').hidden) $('drillBack').click(); if (!$('tutPick').hidden) $('tutBack').click();
 }
 hubNav.addEventListener('click', e => { const b = e.target.closest('[data-hub]'); if (!b) return; const k = b.dataset.hub; if (k === hubPage()) return; ac(); hubLeave();
@@ -1449,7 +1451,7 @@ setInterval(() => {
   document.body.classList.toggle('hub-page', !!k);
   hubNav.querySelectorAll('[data-hub]').forEach(b => b.classList.toggle('sel', b.dataset.hub === k));
   document.querySelectorAll('.hub-card').forEach(c => c.classList.remove('hub-card'));
-  if (k) { const ov = HUB_OV[k] ? $(HUB_OV[k]) : $('menu'); const c = ov.querySelector(':scope > .card'); if (c) { c.classList.add('hub-card'); ov.classList.add('hub-ov'); c.scrollTop = 0; } }
-  document.querySelectorAll('.hub-ov').forEach(o => { if (!k || (HUB_OV[k] ? o.id !== HUB_OV[k] : o.id !== 'menu')) o.classList.remove('hub-ov'); });
+  if (k) { const ov = k === 'career' ? $('career') : HUB_OV[k] ? $(HUB_OV[k]) : $('menu'); const c = ov.querySelector(':scope > .card'); if (c) { c.classList.add('hub-card'); ov.classList.add('hub-ov'); c.scrollTop = 0; } }
+  document.querySelectorAll('.hub-ov').forEach(o => { if (!k || o.id !== (k === 'career' ? 'career' : HUB_OV[k] || 'menu')) o.classList.remove('hub-ov'); });
   const v = $('appVer'), hv = hubNav.querySelector('.hub-ver'); if (v && hv) hv.textContent = v.textContent;
 }, 150);
