@@ -100,6 +100,8 @@ function crHeroHTML(tour) {
       + tile('Ranking', crRank() + 'º', crPts() + ' pts')
       + tile('Fama', Math.round(C.fama || 0), C.sponsors && C.sponsors.length ? C.sponsors.length + ' patrocinador(es)' : 'sem patrocinador ainda')
       + tile('Títulos', nT, nT ? 'na estante de casa' : 'o primeiro está perto')
+      + (C.arc && C.arc.season === C.season ? tile('Rival do ano', esc(C.arc.name), 'clássico: ' + C.arc.w + '–' + C.arc.l + ' na temporada') : '')
+      + (C.partner && C.pc && C.pc.id === C.partner ? tile('Contrato da dupla', Math.max(0, C.pc.until - ((C.season - 1) * 52 + C.week)) + ' sem.', C.pc.ending ? 'termina no fim do contrato' : 'humor ' + Math.round(C.mood ?? 60) + '/100') : '')
       + '</div>') + '</section>';
 }
 function bindHero() {

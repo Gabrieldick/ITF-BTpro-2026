@@ -1538,7 +1538,8 @@ function crH2H(tm) { return ($s.CR.h2h || {})[h2hKey(tm)] || { w: 0, l: 0 }; }
 const crH2HP = id => (($s.CR.h2hP || {})[id]) || { w: 0, l: 0 };
 const crRivalP = id => { const h = crH2HP(id); return (h.w + h.l >= 3 && h.w >= 1 && h.l >= 1) || (h.l >= 3 && h.w === 0); };
 const crNemesis = id => { const h = crH2HP(id); return h.l >= 3 && h.w === 0; };
-function crRivalsIn(tm) { return [tm.a, tm.b].filter(id => id && id !== 'crme' && crRivalP(id)); }
+const crArcId = () => $s.CR.arc && $s.CR.arc.season === $s.CR.season ? $s.CR.arc.id : null; // rival do ano (imprensa)
+function crRivalsIn(tm) { return [tm.a, tm.b].filter(id => id && id !== 'crme' && (crRivalP(id) || id === crArcId())); }
 function crRivalOf(tm) { const h = crH2H(tm); return (h.w + h.l >= 3 && h.w >= 1 && h.l >= 1) || crRivalsIn(tm).length > 0; }
 function crAfterMyMatch(won) {
   const t = $s.CR.tour;
@@ -1569,6 +1570,9 @@ function crAfterMyMatch(won) {
     before.forEach(([id]) => { const h = $s.CR.h2hP[id] || { w: 0, l: 0 }; won ? h.w++ : h.l++; h.name = nameOf(crChar(id)); $s.CR.h2hP[id] = h; });
     before.forEach(([id, was]) => { if (!was && crRivalP(id)) { const h = $s.CR.h2hP[id]; t.log.push((crNemesis(id) ? 'Você ganhou um carrasco: ' : 'Nasce uma rivalidade com ') + h.name + ' (' + h.w + '–' + h.l + ')'); } });
     if (won) before.forEach(([id, was]) => { if (was && crNemesis(id) === false && $s.CR.h2hP[id].w === 1 && $s.CR.h2hP[id].l >= 3) t.log.push('Enfim! Primeira vitória sobre ' + $s.CR.h2hP[id].name); }); }
+  { const A = $s.CR.arc; if (A && A.id === crArcId() && [opp.a, opp.b].includes(A.id)) { won ? A.w++ : A.l++; if (won) crAddFama(3);
+      t.log.push('Clássico do ano contra ' + A.name + ': ' + (won ? 'vitória' : 'derrota') + ' (' + A.w + '–' + A.l + ' na temporada)' + (won ? ', +3 de fama' : ''));
+      crNews((won ? shortOf($s.CR.me) + ' venceu ' + A.name : A.name + ' venceu ' + shortOf($s.CR.me)) + ' no clássico da temporada: ' + A.w + '–' + A.l + ' no ano.', '🔥'); } }
   { const wasRival = crRivalOf(opp); $s.CR.h2h = $s.CR.h2h || {}; const k = h2hKey(opp), h = $s.CR.h2h[k] || { w: 0, l: 0, name: crTeamName(opp) }; won ? h.w++ : h.l++; h.name = crTeamName(opp); $s.CR.h2h[k] = h;
     if (won && wasRival) { const bon = Math.round(crTourT(t).prize[0] * .1 / 10) * 10; $s.CR.money += bon; $s.CR.pe += 1; crAddFama(2); t.log.push('Clássico vencido contra rivais: +' + money(bon) + ', +1 PE, +2 fama'); }
     else if (!wasRival && crRivalOf(opp)) { /* a rivalidade por jogador já avisa */ } }

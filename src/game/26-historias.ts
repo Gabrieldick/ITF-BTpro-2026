@@ -8,7 +8,7 @@
 import { $s } from '../state';
 import { S } from './01-estado';
 import { nameOf, shortOf, clamp } from './00-base';
-import { crAddFama, crMood, crChemAdd, crMaybeSponsor, crNews, crChar, crRank, crMeOvr, saveCareer, crTourT } from './14-carreira';
+import { crAddFama, crMood, crChemAdd, crMaybeSponsor, crNews, crChar, crRank, crMeOvr, saveCareer, crTourT, crCharOvr, crRanking, crMaxTier } from './14-carreira';
 import { money } from './15-carreira-telas';
 
 // ganchos chamados pela carreira (14-carreira importa este objeto; as funções são preenchidas aqui embaixo)
@@ -258,6 +258,28 @@ const STORIES = {
   lesaoAmigo: { title: 'Um amigo lesionado', ok: () => true, steps: {
     a: { t: () => '{r}, seu adversário frequente, rompeu o tendão e vai ficar meses fora.', o: [['Mandar mensagem de apoio pública', { car: 4, temp: -4, fama: 3 }, null], ['Visitar no hospital', { car: 2, conf: -4, temp: -3, energy: -3 }, null], ['Seguir focado no seu jogo', { foco: 3, car: -2 }, null]] },
   } },
+  // ---------- parceiro com vida própria ----------
+  contrato: { title: 'Renovação de contrato', ok: () => false, steps: {
+    a: { t: () => '{p}: "Nosso acordo acaba em duas semanas. Quero continuar, mas preciso de um sinal de que você acredita na dupla."',
+      get o() { const v = pBonus(); return [['Renovar por uma temporada com bônus de ' + money(v), { money: -v, mood: 8, contract: 52 }, null], ['Renovar por meia temporada, sem bônus', { mood: -6, contract: 26, stayRoll: 45 }, null], ['Deixar o contrato acabar', { endContract: true, car: -1 }, null]]; } },
+  } },
+  proposta: { title: 'Proposta para o seu parceiro', ok: () => false, steps: {
+    a: { t: () => 'A dupla de {x} fez uma proposta para {p} jogar com ela no próximo torneio grande. {p} quer saber o que você acha.',
+      get o() { const v = Math.round(pBonus() * 1.4 / 10) * 10; return [['Cobrir a proposta (' + money(v) + ')', { money: -v, mood: 10, contract: 26 }, null], ['Confiar na parceria e pedir que fique', { stayRoll: 55, car: 2 }, null], ['Liberar com elegância', { leave: true, conf: -3, car: 3, fama: 2 }, null]]; } },
+  } },
+  briga: { title: 'Clima pesado na dupla', ok: () => false, steps: {
+    a: { t: () => pick(['No vestiário, {p} reclamou alto das suas escolhas no último ponto.', '{p} deu uma entrevista dizendo que "faltou pegada" depois da eliminação.', 'Depois da derrota, {p} saiu sem falar com você e não apareceu no treino.']),
+      o: [['Pedir desculpas e conversar', { conf: -4, mood: 9, chem: 2 }, null], ['Bater de frente', { temp: 7, conf: 3, mood: -12 }, null], ['Chamar o técnico para mediar', { foco: 3, mood: 5, money: -300 }, null]] },
+  } },
+  aumento: { title: 'Divisão dos prêmios', ok: () => false, steps: {
+    a: { t: () => '{p} acha que merece uma fatia maior: "Eu também carrego essa dupla nas costas."',
+      get o() { const v = pBonus(); return [['Pagar um extra de ' + money(v), { money: -v, mood: 9 }, null], ['Explicar que o acordo é justo', { mood: -7, conf: 3 }, null], ['Prometer um bônus se ganharem o próximo título', { mood: 3, car: 2 }, null]]; } },
+  } },
+  // ---------- temporada com narrativa: o rival do ano ----------
+  rivalAno: { title: 'O rival da temporada', ok: () => false, steps: {
+    a: { t: () => 'A imprensa já escolheu o duelo do ano: você contra {x} (' + ($s.CR.arc ? $s.CR.arc.rk + 'º do ranking' : '') + '). As manchetes prometem um "clássico de temporada inteira".',
+      o: [['Aceitar o desafio publicamente', { conf: 5, fama: 3, car: 2 }, null], ['Elogiar e dizer que o respeito é grande', { car: 4, conf: -3, fama: 2 }, null], ['Dizer que só pensa no próprio jogo', { foco: 5 }, null]] },
+  } },
   dancinha: { title: 'Desafio viral', ok: () => true, steps: {
     a: { t: () => 'Uma dancinha com raquete está bombando e o circuito todo está gravando. Pedem a sua.', o: [['Gravar com {p}', { car: 5, foco: -2, fama: 4, mood: 4 }, null], ['Gravar sozinho', { car: 4, foco: -2, fama: 3 }, null], ['Passar a vez', { car: -3, foco: 2 }, null]] },
   } },
@@ -266,7 +288,8 @@ const STORIES = {
 // ---------- fila e efeitos ----------
 function ctx() {
   const C = $s.CR, p = C.partner ? shortOf(crChar(C.partner)) : '', r = C.feud ? C.feud.name : (() => { const ids = Object.keys(C.rivals || {}); return ids.length ? shortOf(crChar(ids[0]) || { name: 'Silva' }) : pick(['Kozlov', 'Gianotty', 'Baram', 'Molla', 'Ramoz']); })();
-  return { p, r, k: pick(['Lara', 'Pedrinho', 'Malu', 'Davi', 'Helena', 'Theo', 'Sofia', 'Bento', 'Alice', 'Joaquim']), c: (C.tour && C.tour.name || pick(['Florianópolis', 'Rio de Janeiro', 'Fortaleza', 'Vitória', 'Maceió'])).replace(/^.*? · /, '').replace(/ · .*$/, '').replace(/^BT\d+ /, '') };
+  const x = C.arc && C.arc.season === C.season ? C.arc.name : (() => { try { const top = crRanking().filter(q => q.id !== 'crme' && q.id !== C.partner).slice(0, 12); return shortOf(crChar(pick(top).id)); } catch (e) { return 'Kozlov'; } })();
+  return { p, r, x, k: pick(['Lara', 'Pedrinho', 'Malu', 'Davi', 'Helena', 'Theo', 'Sofia', 'Bento', 'Alice', 'Joaquim']), c: (C.tour && C.tour.name || pick(['Florianópolis', 'Rio de Janeiro', 'Fortaleza', 'Vitória', 'Maceió'])).replace(/^.*? · /, '').replace(/ · .*$/, '').replace(/^BT\d+ /, '') };
 }
 function queue(item) { const C = $s.CR; if (!C) return; C.talks = C.talks || []; if (C.talks.length < 3) C.talks.push(item); }
 // efeitos de uma escolha → lista de "chips" para mostrar
@@ -282,6 +305,13 @@ function applyEff(e) {
   if (e.pe) { C.pe = (C.pe || 0) + e.pe; chips.push('+' + e.pe + ' evolução'); }
   if (e.feud && !C.feud) { const D = ctx(); C.feud = { name: D.r, id: null, weeks: 4 }; chips.push('rivalidade acesa com ' + D.r); }
   if (e.sponsor) crMaybeSponsor(true);
+  if (C.partner && C.pc) {
+    const pn = shortOf(crChar(C.partner));
+    if (e.contract) { C.pc.until = absW() + e.contract; C.pc.asked = false; chips.push('contrato com ' + pn + ' até a semana ' + (((C.pc.until - 1) % 52) + 1) + ' (T' + (Math.floor((C.pc.until - 1) / 52) + 1) + ')'); }
+    if (e.stayRoll) { if ((C.mood ?? 60) + Math.random() * 30 >= e.stayRoll + 15) { if (!e.contract) C.pc.until = Math.max(C.pc.until, absW() + 26); chips.push(pn + ' decidiu ficar'); } else e.leave = true; }
+    if (e.endContract) { C.pc.ending = true; chips.push('a dupla termina quando o contrato acabar'); }
+    if (e.leave) { crNews(pn + ' deixou a dupla com ' + shortOf(C.me) + '.', '💔'); C.partner = null; C.pc = null; C.mood = 60; chips.push(pn + ' foi embora: escolha outro parceiro em Jogador e dupla'); }
+  }
   AXES.forEach(([k, a, b]) => { if (d[k]) chips.push((d[k] > 0 ? b : a).toLowerCase() + ' ' + (d[k] > 0 ? '↑' : '↓')); });
   return chips;
 }
@@ -322,14 +352,54 @@ HIST.afterTour = (t, place) => {
   if (!$s.CR || !t) return;
   const D = ctx(); D.t = t.name; D.o = 'a outra dupla'; ctxStats(D, t);
   const big = (t.tier || 0) >= 5 || t.special;
+  if (place >= 3 && $s.CR.partner && !t.special && ($s.CR.mood ?? 60) < 62 && Math.random() < .3) { queueStory('briga', 'a', ctx()); return; }
   if (place === 0) queue(makeInterview('titulo', D, { big }));
   else if (place === 1) queue(makeInterview('vice', D, { big }));
   else if (Math.random() < (big ? .6 : .3)) queue(makeInterview('derrota', D, { big: false }));
 };
 // começo da semana: etapa de história marcada, história nova, coletiva antes de torneio grande ou entrevista de rotina
+const pBonus = () => Math.round(250 * Math.pow(crMaxTier() + 1, 1.6) / 10) * 10;
+// parceiro com vida própria: contrato (renovação 2 semanas antes de acabar), propostas de outras duplas e pedido de aumento
+function partnerWeek(C, aw) {
+  if (!C.partner || C.partnerTemp) return false;
+  if (!C.pc || C.pc.id !== C.partner) C.pc = { id: C.partner, until: aw + 26 };
+  const pn = shortOf(crChar(C.partner));
+  if (aw >= C.pc.until) {
+    if (C.pc.ending || (C.mood ?? 60) < 45) { crNews('Fim de contrato: ' + pn + ' segue outro caminho.', '📄'); C.partner = null; C.pc = null; C.mood = 60; C.lastMsg = 'O contrato com ' + pn + ' acabou e a dupla se desfez.'; return true; }
+    C.pc.until = aw + 26; crNews(pn + ' renovou automaticamente por meia temporada.', '📄'); return false;
+  }
+  if (!C.pc.asked && !C.pc.ending && aw >= C.pc.until - 2) { C.pc.asked = true; queueStory('contrato', 'a', ctx()); return true; }
+  const myO = crMeOvr(), pO = crCharOvr(crChar(C.partner));
+  if (!C.pc.offerAt || aw - C.pc.offerAt > 20) {
+    if (Math.random() < .045 + Math.max(0, pO - myO) * .01 + ((C.mood ?? 60) < 50 ? .03 : 0)) { C.pc.offerAt = aw; queueStory('proposta', 'a', ctx()); return true; }
+    if ((C.money || 0) > pBonus() * 6 && Math.random() < .015) { C.pc.offerAt = aw; queueStory('aumento', 'a', ctx()); return true; }
+  }
+  return false;
+}
+// temporada com narrativa: no começo de cada temporada a imprensa escolhe o seu rival do ano (o jogador mais perto acima de
+// você no ranking; se você é o número um, o segundo); no meio e no fim do ano, manchetes com o placar do duelo
+function arcWeek(C, aw) {
+  const A = C.arc;
+  if (A && A.season !== C.season && !A.closed) {
+    A.closed = true; const won = A.w > A.l;
+    crNews(A.w + A.l ? 'Duelo da temporada ' + A.season + ': ' + shortOf(C.me) + ' ' + A.w + '–' + A.l + ' ' + A.name + (won ? '. Vitória sua no clássico do ano!' : A.w === A.l ? '. Empate no clássico do ano.' : '. ' + A.name + ' levou o clássico do ano.') : 'O clássico da temporada ' + A.season + ' contra ' + A.name + ' não aconteceu.', '📰');
+    if (won) crAddFama(6);
+  }
+  if ((!C.arc || C.arc.season !== C.season) && C.week >= 2 && C.week <= 40) {
+    let rk; try { rk = crRanking().filter(q => q.id !== C.partner); } catch (e) { return false; }
+    const me = rk.findIndex(q => q.id === 'crme'), cand = me <= 0 ? rk[1] : rk[Math.max(0, me - 1 - Math.floor(Math.random() * Math.min(3, me)))];
+    if (!cand || !crChar(cand.id)) return false;
+    C.arc = { season: C.season, id: cand.id, name: shortOf(crChar(cand.id)), rk: rk.indexOf(cand) + 1, w: 0, l: 0 };
+    queueStory('rivalAno', 'a', ctx()); return true;
+  }
+  if (C.arc && C.arc.season === C.season && C.week === 26 && !C.arc.mid) { C.arc.mid = true; const A2 = C.arc; crNews('Meio de temporada: no clássico do ano, ' + (A2.w + A2.l ? shortOf(C.me) + ' ' + A2.w + '–' + A2.l + ' ' + A2.name : 'você e ' + A2.name + ' ainda não se enfrentaram') + '.', '📰'); }
+  return false;
+}
 HIST.week = () => {
   const C = $s.CR; if (!C) return;
   const aw = absW(), q = (C.storyQ = C.storyQ || []);
+  if (arcWeek(C, aw)) return;
+  if (partnerWeek(C, aw)) return;
   const due = q.findIndex(x => x.at <= aw);
   if (due >= 0) { const x = q.splice(due, 1)[0], st = STORIES[x.sid]; if (st && st.steps[x.step]) { queueStory(x.sid, x.step, x.D); return; } }
   const used = (C.storyUsed = C.storyUsed || {});
