@@ -1509,3 +1509,8 @@ body.hub-page .mus-box { left: 12px; bottom: 44px; max-width: 226px; } /* no pé
 .gs-row.q span:first-child { color: #7ee2a8; }
 .gs-row.me { background: rgba(255,209,102,.12); border-radius: 6px; }
 .gs-row svg { width: 16px; height: 11px; vertical-align: -1px; }
+
+/* legado */
+.lg-hero h1 { font-size: clamp(32px, 5vw, 56px); }
+.lg-chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 10px; }
+.lg-chip { background: rgba(255,209,102,.14); border: 1px solid rgba(255,209,102,.35); border-radius: 999px; padding: 3px 10px; font-size: 13px; }

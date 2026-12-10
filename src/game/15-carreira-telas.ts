@@ -13,7 +13,7 @@ import { BALL_STYLES, setBallStyle, applyPlayerStyle, applyRackets, assignCharac
 import * as THREE from 'three';
 import { $, el, feedback, hideBanner, newMatch, startDrill, DRILL_LVL, DRILLS, simulateRest } from './09-interface';
 import { renderBinds, applyCam, readMenu, saveSettings, setPaused, syncMenu, toggleCam, togglePause, toggleSound, applyMeterLook } from './12-controles';
-import { crGsTable, CARS, crCarOwned, crCarCur, crCarBuy, crTrainGain, BAG_TYPES, BAGS, crBagBuy, crBagPrice, crBagOk, HOME_WALLS, HOME_FLOORS, HOME_ITEMS, crHome, crHomeHas, crHomeWhy, crHomeBuy } from './14-carreira';
+import { crNews, crGsTable, CARS, crCarOwned, crCarCur, crCarBuy, crTrainGain, BAG_TYPES, BAGS, crBagBuy, crBagPrice, crBagOk, HOME_WALLS, HOME_FLOORS, HOME_ITEMS, crHome, crHomeHas, crHomeWhy, crHomeBuy } from './14-carreira';
 import { crRankingMode, crModePts, MODE_PAY, crAllPts, crCatRanking, crSigLv, crSigPts, crSigUp, SIG_LV_PTS, SIG_LV_COST, tieRank, crResLabel, crOverload, SIG_PTS, SIG_MAX, SIG_ATTRS, crSigB, crSigSet, crSigLook, crSigReady, crMasterCap, crMasterFree, crRacketOk, crMasterSign, crMasterTake, crMasterEnd, crPotBarHTML, crPairBoard, crSnapBase, ACH, crAchCheck, crTitlesN, crH2HP, crRivalP, crNemesis, crRivalsIn, crChem, crChemLv, CHEM_NOME, clRecover, clNewPassword, clFromLink, CL, clSignUp, clSignIn, clSignOut, clList, clPull, clRemove, clSyncAll, clFlush, clTime, clLocalTime, crGate, crBandTarget, crNatural, crEquipB, crSkipByes, crAutoDays, crSimTour, crUf, crStateSquad, crCatN, crMinCat, crCatPts, CAT_NAMES, crStartTarget, crPresetAttrs, crFormWord, crEnergyMod, crCanUp, DAY_NAMES, DAY_FULL, crDate, crDateTxt, crSeasonCal, crUpcoming, crNextDay, crRestUntil, crAvgRating, npcPts, RANK_BEST, crDay1Rounds, HAIRS, SEASON_WEEKS, SKINS, TIERS, careerMatchEnded, crCap, crChar, crCharOvr, crCoach, crCreate, crEnter, crGearBonus, crHire, crLessonIncome, crMaxTier, crMeOvr, crMigrate, crMyMatch, crNRounds, crNextWeek, crPlayMatch, crPlaySim, crPts, crRank, crRanking, crResolveEvent, crRest, crRoundNames, crSetPartner, crSyncChars, crTeamName, crTeamOvr, crTierUnlocked, crTrain, crUpCost, crUpgrade, crWeekOptions, crWillPartner, crWorld, crXpMul, saveCareer, crSlots, crLoadSlot, crCloseSlot, crDeleteSlot, crExportData, crImportData, crRepoSaves, crImportUrl, SAVE_REPO, SAVE_DIR, crSaveErr , INVEST, crInv, crInvBuy, crFamaTarget, STATE_INFO, crStateRanking, crDrillReward, crH2H, crRivalOf, STATES, crTourT, crTravel, LIFE, crLife, crLifeBuy, crGoalOptions, crPickGoal, crGoalDone, crMoodWord, crMoodBonus, crPartnerAct, crPeMax, crPairs, crAgeOf } from './14-carreira';
 import { playStyleOf } from './16-ia';
 import { COUNTRIES, flagSVG } from '../flags';
@@ -86,6 +86,41 @@ function renderCrNav() {
   const w = N.querySelector('[data-nav-walk]'); if (w) w.addEventListener('click', () => livreEnter());
   const cf = N.querySelector('[data-nav-cfg]'); if (cf) cf.addEventListener('click', () => { ac(); $('career').hidden = true; const m = $('menu'); m.hidden = false; menuStep('cfg'); menuPrev = 'career'; });
 }
+// ---------- aposentadoria e legado ----------
+function crRetire() {
+  const C = $s.CR, best = Math.max(overall(C.me.a), ...(C.ovrLog || []).map(x => x.o || 0));
+  C.retired = { s: C.season, w: C.week, age: C.age, titles: crTitlesN(), byTier: Object.assign({}, C.titles || {}), mw: C.mw || 0, ml: C.ml || 0, fama: Math.round(C.fama || 0), money: C.money || 0, best, rank: crRank(), name: C.me.name };
+  C.tour = null; crNews(C.me.name + ' anuncia a aposentadoria depois de ' + C.season + ' temporadas e ' + C.retired.titles + ' títulos.', '🎖️');
+  saveCareer(); crTab = 'inicio'; renderCareer();
+}
+function crLegacyHTML() {
+  const C = $s.CR, L = C.retired, tot = L.mw + L.ml, ap = tot ? Math.round(L.mw / tot * 100) : 0;
+  const tile = (lbl, big, sub) => '<div class="ch-tile"><small>' + lbl + '</small><b>' + big + '</b><span>' + sub + '</span></div>';
+  const tiers = Object.entries(L.byTier).filter(([, n]) => n > 0).sort((a, b) => b[0] - a[0]).map(([k, n]) => '<span class="lg-chip">🏆 ' + esc((TIERS[k] || {}).curto || k) + ' × ' + n + '</span>').join('');
+  const word = L.titles >= 40 ? 'uma lenda do esporte' : L.titles >= 15 ? 'um dos grandes da sua geração' : L.titles >= 3 ? 'uma carreira de respeito' : 'uma trajetória de muita luta';
+  return '<section class="cr-hero lg-hero"><div class="ch-txt"><div class="eyebrow">Cerimônia de despedida · temporada ' + L.s + '</div><h1>Obrigado, ' + esc(L.name) + '!</h1>'
+    + '<p class="ch-sub">' + L.age + ' anos · ' + L.s + ' temporada' + (L.s > 1 ? 's' : '') + ' no circuito · ' + word + '</p>'
+    + '<div class="ch-tiles">' + tile('Títulos', L.titles, 'na carreira') + (tot ? tile('Vitórias', L.mw + '–' + L.ml, ap + '% de aproveitamento') : tile('Torneios', (C.history || []).length, 'disputados')) + tile('Melhor nível', L.best, 'overall') + tile('Ranking final', L.rank + 'º', 'na despedida') + tile('Fama', L.fama, 'fãs pelo mundo') + '</div>'
+    + (tiers ? '<p class="section-label">Estante</p><div class="lg-chips">' + tiers + '</div>' : '')
+    + '<p class="cr-note">O público aplaudiu de pé. A quadra central do seu primeiro clube ganhou o seu nome e a raquete da última partida foi para o museu do circuito.</p>'
+    + '<div class="cta-row"><button type="button" class="cta" data-lg="aluno">🎓 Virar técnico: começar a carreira de um aluno</button><button type="button" class="ghost" data-lg="saves">📂 Outras carreiras</button></div>'
+    + '<p class="cr-note">O aluno começa como promessa no amador, com ' + money(Math.round(L.money * .25)) + ' (25% do seu dinheiro), +2 de potencial e +30% de evolução por ter você como técnico. Este save fica guardado como o seu legado.</p></div></section>';
+}
+function bindLegacy() {
+  document.querySelectorAll('[data-lg]').forEach(b => b.addEventListener('click', () => {
+    if (b.dataset.lg === 'saves') { const sw = $('crSwitch'); if (sw) sw.click(); return; }
+    crStartPupil();
+  }));
+}
+function crStartPupil() {
+  const C = $s.CR, L = C.retired, fem = !!C.me.fem, pk = a => a[Math.floor(Math.random() * a.length)];
+  const nm = pk(fem ? ['Lara', 'Malu', 'Helena', 'Sofia', 'Alice', 'Beatriz', 'Clara', 'Júlia', 'Lis', 'Maya'] : ['Theo', 'Davi', 'Bento', 'Joaquim', 'Pedro', 'Miguel', 'Arthur', 'Gael', 'Caio', 'Enzo']) + ' ' + pk(['Moraes', 'Teixeira', 'Pacheco', 'Andrade', 'Freitas', 'Rocha', 'Vieira', 'Campos', 'Siqueira', 'Lacerda']);
+  const mestre = { name: L.name, titles: L.titles, id: C.id };
+  crCreate({ uf: C.me.uf, pais: C.me.pais || 'BRA', name: nm, fem, alt: fem ? 170 : 182, style: pk(['atacante', 'defensor', 'tatico', 'completo']), perfil: 'promessa', start: 0, skin: pk(SKINS), hair: pk(HAIRS), acc: 'cap', canhoto: Math.random() < .15 });
+  const N = $s.CR; N.mestre = mestre; N.money += Math.round(L.money * .25); N.pot = Math.min(99, N.pot + 2);
+  crNews('Começa a trajetória de ' + nm + ', ' + (fem ? 'aluna' : 'aluno') + ' de ' + mestre.name + ' (' + mestre.titles + ' títulos na carreira).', '🎓');
+  N.lastMsg = 'Nova carreira: ' + nm + ', com ' + mestre.name + ' como técnico (+30% de evolução).'; saveCareer(); crTab = 'inicio'; renderCareer();
+}
 // início: título grande, o que fazer agora e o resumo (o jogador aparece em 3D à direita)
 function crHeroHTML(tour) {
   const C = $s.CR, t = C.tour, meO = overall(C.me.a), pot = crCap(), p = C.partner ? crChar(C.partner) : null, nT = Object.values(C.titles || {}).reduce((a, b) => a + b, 0);
@@ -100,6 +135,7 @@ function crHeroHTML(tour) {
       + tile('Ranking', crRank() + 'º', crPts() + ' pts')
       + tile('Fama', Math.round(C.fama || 0), C.sponsors && C.sponsors.length ? C.sponsors.length + ' patrocinador(es)' : 'sem patrocinador ainda')
       + tile('Títulos', nT, nT ? 'na estante de casa' : 'o primeiro está perto')
+      + (C.mestre ? tile('Técnico', esc(C.mestre.name), 'lenda com ' + C.mestre.titles + ' títulos · +30% de evolução') : C.age >= 35 ? tile('Aposentadoria', C.age + ' anos', 'disponível em Jogador › Ajustes') : '')
       + (C.arc && C.arc.season === C.season ? tile('Rival do ano', esc(C.arc.name), 'clássico: ' + C.arc.w + '–' + C.arc.l + ' na temporada') : '')
       + (C.partner && C.pc && C.pc.id === C.partner ? tile('Contrato da dupla', Math.max(0, C.pc.until - ((C.season - 1) * 52 + C.week)) + ' sem.', C.pc.ending ? 'termina no fim do contrato' : 'humor ' + Math.round(C.mood ?? 60) + '/100') : '')
       + '</div>') + '</section>';
@@ -146,6 +182,7 @@ function renderCareer() {
   $('crTabs').hidden = !!($s.CR.tour && !$s.CR.tour.pending);
   const crm = crSaveErr() || $s.CR.lastMsg || ''; $('crMsg').textContent = crm; $('crMsg').hidden = !crm;
   const body = $('crBody');
+  if ($s.CR.retired) { $('crTabs').hidden = true; sub.hidden = true; hubOff(); renderCrNav(); body.innerHTML = crLegacyHTML(); bindLegacy(); return; }
   setTimeout(renderTalk, 0); // entrevistas e histórias na fila: aparecem por cima da carreira
   renderCrNav();
   const tourOn = $s.CR.tour && !$s.CR.tour.pending;
@@ -265,6 +302,7 @@ function crSettingsHTML() {
     + '<p class="section-label">Seu lado na dupla</p><label class="cr-field"><select id="crMeSide" class="cr-sel"><option value="esquerda"' + ($s.CR.side === 'esquerda' ? ' selected' : '') + '>Esquerda</option><option value="direita"' + (($s.CR.side || 'direita') === 'direita' ? ' selected' : '') + '>Direita</option></select></label>'
     + ($s.CR.me.pais === 'BRA' ? '<p class="section-label">Estado (estaduais e seleção estadual)</p><label class="cr-field"><select id="crMeUf" class="cr-sel">' + STATES.map(([k, n]) => '<option value="' + k + '"' + (k === ($s.CR.me.uf || 'SP') ? ' selected' : '') + '>' + n + '</option>').join('') + '</select></label>' : '')
     + '<p class="section-label">Nacionalidade</p><label class="cr-field"><span class="cr-nat">' + flagSVG($s.CR.me.pais) + '<select id="crMeNat">' + COUNTRIES.map(c => '<option value="' + c.code + '"' + (c.code === $s.CR.me.pais ? ' selected' : '') + '>' + c.nome + '</option>').join('') + '</select></span></label>'
+    + '<p class="section-label">Aposentadoria</p>' + ($s.CR.age >= 30 ? '<p class="cr-note">Encerrar a carreira com cerimônia e deixar o seu legado. Depois você pode virar técnico e começar a carreira de um aluno, que herda parte do dinheiro, um pouco de potencial e evolui mais rápido com você no banco.</p><div class="cta-row"><button class="ghost sm" id="crRetire">🎖️ Encerrar a carreira</button></div>' : '<p class="cr-note">A aposentadoria fica disponível a partir dos 30 anos (agora: ' + $s.CR.age + ').</p>')
     + '<p class="section-label">Save</p><p class="cr-note">Apagar a carreira não tem volta (exporte o save antes, no botão do topo).</p><div class="cta-row"><button class="ghost sm" id="crReset">Apagar carreira</button></div></div>';
 }
 // aparência do seu jogador: dá para mudar a qualquer momento da carreira (vale a partir da próxima partida)
@@ -938,6 +976,7 @@ function bindCareerBody() {
   body.querySelectorAll('[data-gearuse]').forEach(bt => bt.addEventListener('click', () => { const g = GEAR.find(x => x.id === bt.dataset.gearuse); if (g) { ($s.CR.gearEq = $s.CR.gearEq || {})[g.slot] = g.id; crSyncChars(); saveCareer(); } renderCareer(); }));
   body.querySelectorAll('[data-gearoff]').forEach(bt => bt.addEventListener('click', () => { ($s.CR.gearEq = $s.CR.gearEq || {})[bt.dataset.gearoff] = null; crSyncChars(); saveCareer(); renderCareer(); }));
   body.querySelectorAll('input[name=crGames]').forEach(r => r.addEventListener('change', () => { $s.CR.games = +r.value; saveCareer(); }));
+  { const rb = $('crRetire'); if (rb) rb.addEventListener('click', () => { if (confirm('Encerrar a carreira de ' + $s.CR.me.name + '? O save vira o seu legado (não dá para voltar a jogar com ele).')) crRetire(); }); }
   const ms = $('crMeSide'); if (ms) ms.addEventListener('change', () => { $s.CR.side = ms.value; saveCareer(); });
   if (crTab === 'jogador') { const eb = $('crEditBtn'); if (eb) eb.addEventListener('click', openEditor); }
   const mu = $('crMeUf'); if (mu) mu.addEventListener('change', () => { $s.CR.me.uf = mu.value; crSyncChars(); saveCareer(); renderCareer(); });

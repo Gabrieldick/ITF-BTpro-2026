@@ -1780,7 +1780,7 @@ function crFinishTour() {
 const PE_K = .6;
 // e quanto mais alto o overall, menos pontos cada coisa rende (até ~45% no topo): perto do 90 evoluir é lento de verdade
 const crPeLvK = () => clamp(1 - (overall($s.CR.me.a) - 70) * .02, .7, 1); // (o corte por nível era até 45%: no fim da carreira quase não vinham pontos)
-const crXpMul = () => { const x = crStaffList().reduce((t, s) => t + (s.xp || 0), 0) + ($s.CR.mentor > 0 ? .5 : 0) + ($s.CR.age <= 20 ? .3 : 0) + crInvXp() + ($s.CR.boostW > 0 ? .4 : 0) + ($s.CR.coach > 0 ? .3 : 0); return (1 + x / (1 + x * .5)) * PE_K * crPeLvK() * (HIST.effects ? HIST.effects().xp : 1); }; // (personalidade: focado evolui mais)
+const crXpMul = () => { const x = crStaffList().reduce((t, s) => t + (s.xp || 0), 0) + ($s.CR.mentor > 0 ? .5 : 0) + ($s.CR.mestre ? .3 : 0) + ($s.CR.age <= 20 ? .3 : 0) + crInvXp() + ($s.CR.boostW > 0 ? .4 : 0) + ($s.CR.coach > 0 ? .3 : 0); return (1 + x / (1 + x * .5)) * PE_K * crPeLvK() * (HIST.effects ? HIST.effects().xp : 1); }; // (personalidade: focado evolui mais)
 // estoque máximo de pontos de evolução (~2 de overall no seu nível): o que passar disso não acumula
 const crPeMax = () => Math.max(300, 25 * crUpCostBase(overall($s.CR.me.a)));
 // ---------- negócios: investimentos permanentes para o fim da carreira ----------
