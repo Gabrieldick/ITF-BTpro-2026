@@ -9,7 +9,7 @@ import { $s } from '../state';
 import { S } from './01-estado';
 import { camera, canvasTex, mat, scene, sun, SUN_DIR, hemi, HORIZON, renderer } from './02-render';
 import { cpuA, cpuB, human, partner } from './06-modelos';
-import { crInv, crLife, crTrain, crRest, crRestUntil, crCoach, crDateTxt, crTourT, crMyMatch, saveCareer, crSyncChars, crPlayMatch, crPartnerAct, crIsSemiOrFinal, crIsCentral, crTourDay, crTeamName, crNRounds, crRoundNames, crAddFama, crWorld, crCharOvr, crChar, crMeOvr, crBagCols, crBagCur, CARS, crCarOwned, crCarCur, crHome, crHomeHas, HOME_WALLS, HOME_FLOORS, TIERS } from './14-carreira';
+import { crInv, crLife, crTrain, crRest, crRestUntil, crCoach, crDateTxt, crTourT, crMyMatch, saveCareer, crSyncChars, crPlayMatch, crPartnerAct, crIsSemiOrFinal, crIsCentral, crTourDay, crTeamName, crNRounds, crRoundNames, crAddFama, crWorld, crCharOvr, crChar, crMeOvr, crBagCols, crBagCur, CARS, crCarOwned, crCarCur, crHome, crHomeHas, HOME_WALLS, HOME_FLOORS, TIERS, crMood, crNews } from './14-carreira';
 import { say, hush, HIST } from './26-historias';
 import { assignCharacters, applyRackets, applyPlayerStyle } from './07-glb';
 import { mergeStatic, sea as SEA, ENV, setSkyNight } from './03-cenario';
@@ -526,6 +526,8 @@ const esc2 = t => String(t).replace(/[<>&]/g, '');
 LV.onFriendlyEnd = r => {
   const C = $s.CR; if (!r || !r.played) return;
   if (r.kind === 'praca') { const L = PRACA_LV[r.level || 0];
+    const evT = evFind('evTorneio'), inT = evT && evT.plaza === r.place && evOn(evT);
+    if (r.won && inT) { const mo = L.money * 3; C.money += mo; crAddFama(L.fama * 3 + 1); C.pracaCups = (C.pracaCups || 0) + 1; npcMem('torneio'); LV.msg('🏆 Campeão do ' + evT.name + '! +$' + mo + ', +' + String(Math.round((L.fama * 3 + 1) * 10) / 10).replace('.', ',') + ' de fama e mais um troféu de praça (' + C.pracaCups + ').'); missionEvent('match', r); saveCareer(); setTimeout(() => hud(true), 0); return; }
     if (r.won) { const k = r.weak ? 1.5 : 1, mo = Math.round(L.money * k); C.money += mo; crAddFama(L.fama * k); LV.msg('🏆 Vitória na praça' + (r.mode === 'simples' ? ' (simples)' : r.weak ? ' com o iniciante' : '') + '! +$' + mo + ' e +' + String(Math.round(L.fama * k * 10) / 10).replace('.', ',') + ' de fama.'); missionEvent('praca', { level: r.level, weak: !!r.weak }); }
     else LV.msg('😅 A galera da praça venceu dessa vez. Amanhã tem mais!');
     missionEvent('match', r);
@@ -691,7 +693,7 @@ function missionReward() { const r = { money: 150 + Math.floor(Math.random() * 6
 const rwTxt = r => [r.cosm ? COSM[r.cosm] : '', r.money ? '$' + r.money : '', r.fama ? '+' + String(r.fama).replace('.', ',') + ' de fama' : '', r.pe ? '+' + r.pe + ' de evolução' : '', r.mat ? MATS[r.mat][2] + ' ' + MATS[r.mat][0] : ''].filter(Boolean).join(' · ');
 function missionDone(m) {
   const C = $s.CR, r = m.reward; C.money += r.money || 0; if (r.cosm) { C.cosm = C.cosm || {}; C.cosm[r.cosm] = true; LV.cosmChanged = true; } if (r.fama) crAddFama(r.fama); if (r.pe) C.pe = (C.pe || 0) + r.pe; if (r.mat) { C.mats = C.mats || {}; C.mats[r.mat] = (C.mats[r.mat] || 0) + 1; }
-  C.missions = C.missions.filter(x => x !== m); C.missionsDone = (C.missionsDone || 0) + 1; saveCareer();
+  C.missions = C.missions.filter(x => x !== m); C.missionsDone = (C.missionsDone || 0) + 1; if (m.giver) { C.giverN = C.giverN || {}; C.giverN[m.giver] = (C.giverN[m.giver] || 0) + 1; } saveCareer();
   if (m.story) { C.story = C.story || {}; C.story[m.story] = true; const N = STORY.find(q => q.id === m.story), G = GIVERS.find(q => q.id === N.giver), nx = storyOpen();
     storyScene(G, N.end, 'Capítulo concluído: ' + N.title, 'Recompensa: ' + rwTxt(r) + (nx.length ? '<br>Novos capítulos: ' + nx.map(q => '<b>' + q.title + '</b> (' + GIVERS.find(g => g.id === q.giver).name + ')').join(', ') : ''));
     if (LV.cosmChanged) { LV.cosmChanged = false; LV.built = ''; setTimeout(() => { const p0 = human.pos.clone(); build(); human.pos.copy(p0); }, 0); } }
@@ -721,7 +723,7 @@ function storyScene(G, line, title, sub) {
 function giverTalk(G) {
   const C = $s.CR; C.missions = C.missions || []; C.giverDay = C.giverDay || {};
   const el = talkBox(), close = () => { el.hidden = true; LV.modal = false; hush(); };
-  const hi = pick(['Ô, ' + nameOf(C.me).split(' ')[0] + '! ', 'Olha quem apareceu! ', 'E aí, ' + (C.me.fem ? 'campeã' : 'campeão') + '! ', 'Bom te ver por aqui. ']);
+  const hi = ((C.giverN || {})[G.id] || 0) >= 3 ? pick(['Meu parceiro de sempre! ', 'Olha quem chegou, o meu herói do bairro! ', 'Sempre que preciso você aparece! ']) : pick(['Ô, ' + nameOf(C.me).split(' ')[0] + '! ', 'Olha quem apareceu! ', 'E aí, ' + (C.me.fem ? 'campeã' : 'campeão') + '! ', 'Bom te ver por aqui. ']);
   // 1) história: capítulo ativo deste morador (pagar, lembrar) ou capítulo novo liberado
   const act = C.missions.find(m => m.story && m.giver === G.id), novo = !act && storyOpen().find(n => n.giver === G.id && !C.missions.some(m => m.story === n.id));
   if (act || novo) {
@@ -951,15 +953,16 @@ function npcTalk(n) {
   if (!n.per) { n.per = PERSONAS[Math.floor(Math.random() * PERSONAS.length)]; n.g = { idosa: 'f', vizinha: 'f', mae: 'f', tio: 'm' }[n.per] || (Math.random() < .5 ? 'f' : 'm');
     const nm = n.per === 'crianca' ? { m: ['Joãozinho', 'Pedrinho', 'Davi', 'Enzo', 'Miguel'], f: ['Laurinha', 'Alice', 'Helena', 'Manu', 'Bia'] } : n.per === 'idosa' ? { f: ['Dona Lurdes', 'Dona Zezé', 'Dona Neide', 'Dona Teresa'] } : n.per === 'tio' ? { m: ['Seu Antônio', 'Seu Valdir', 'Tio Beto', 'Seu Osmar'] } : PNAMES;
     n.name = nm[n.g][Math.floor(Math.random() * nm[n.g].length)]; if (n.per === 'crianca') n.o.scale.setScalar(.66); }
-  const [txt, opts] = talkLine(n.per, X); n.pause = true;
+  const mt = npcMemTalk(n); const [txt, opts] = mt ? [mt.line, mt.opts] : talkLine(n.per, X); n.pause = true;
   let el = document.getElementById('livreFriendly'); if (!el) { el = document.createElement('div'); el.id = 'livreFriendly'; el.className = 'overlay'; document.body.appendChild(el); }
-  el.innerHTML = '<div class="card lv-fr lv-talk"><div class="eyebrow">' + n.name + ' · ' + (n.g === 'f' ? P_ROLE_F[n.per] : P_ROLE[n.per]) + '</div><p class="lv-line">"' + esc2(txt) + '"</p><div class="lv-opts">' + opts.map((o, i) => '<button type="button" class="ghost" data-o="' + i + '">' + o[0] + '</button>').join('') + '</div></div>';
+  el.innerHTML = '<div class="card lv-fr lv-talk"><div class="eyebrow">' + n.name + ' · ' + (mt && mt.role ? mt.role : n.g === 'f' ? P_ROLE_F[n.per] : P_ROLE[n.per]) + '</div><p class="lv-line">"' + esc2(txt) + '"</p><div class="lv-opts">' + opts.map((o, i) => '<button type="button" class="ghost" data-o="' + i + '">' + o[0] + '</button>').join('') + '</div></div>';
   el.hidden = false; LV.modal = true; say(txt, n.g, 2);
   const close = () => { el.hidden = true; LV.modal = false; n.pause = false; hush(); };
   el.querySelectorAll('[data-o]').forEach(b => b.onclick = () => { const o = opts[+b.dataset.o], ef = o[2] || {};
     C.talkDay = C.talkDay === dayKey() ? C.talkDay : dayKey(); if (C.talkDayKey !== dayKey()) { C.talkDayKey = dayKey(); C.talkFame = 0; }
     if (ef.fama && (C.talkFame || 0) < 2) { crAddFama(ef.fama); C.talkFame = (C.talkFame || 0) + ef.fama; }
     if (ef.money) C.money += ef.money; if (ef.energy) C.energy = Math.min(100, C.energy + ef.energy);
+    if (n.per === 'fa' && !n.mem && ef.fama > 0) { const M = MEM(); if (!M.fans.some(f => f.name === n.name)) { M.fans.push({ name: n.name, g: n.g, w: absWk() }); if (M.fans.length > 8) M.fans.shift(); } }
     const first = !n.talked; n.talked = true;
     el.querySelector('.lv-opts').outerHTML = '<p class="lv-reply">' + n.name + ': "' + esc2(o[1]) + '"</p><div class="cta-row"><button type="button" class="ghost" data-x>Tchau!</button></div>';
     say(o[1], n.g, 2); el.querySelector('[data-x]').onclick = () => { close(); if (first) missionEvent('talk', {}); }; saveCareer(); }); // (a missão conta ao se despedir)
@@ -1517,6 +1520,10 @@ function build() {
 
 // ---------- ações ----------
 const ACT = {
+  evLuau: { txt: () => 'Curtir o luau (+6 energia)', run: () => { const e = evGate('evLuau'); if (!e) return; const C = $s.CR; evMark('evLuau'); C.energy = Math.min(100, C.energy + 6); crAddFama(.5); if (C.partner) crMood(3); npcMem('luau'); LV.msg('🔥 ' + pick(['Roda de violão até tarde e marshmallow na fogueira.', 'Você puxou um forró na areia e a galera seguiu.', 'Contou a história do seu primeiro título em volta da fogueira.']) + ' +6 de energia, +0,5 de fama.'); } },
+  evShow: { txt: () => 'Assistir ao show (+4 energia)', run: () => { const e = evGate('evShow'); if (!e) return; const C = $s.CR; evMark('evShow'); C.energy = Math.min(100, C.energy + 4); crAddFama(.3); npcMem('show'); LV.msg('🎸 ' + pick(['A banda tocou um rock antigo e todo mundo cantou junto.', 'O vocalista te reconheceu e mandou um salve no microfone!', 'Show de pagode na areia até as onze.']) + ' +4 de energia.'); } },
+  evFest: { txt: () => 'Escolher uma barraca do festival', run: () => { const e = evGate('evFest'); if (!e) return; festMenu(); } },
+  evSkate: { txt: () => LV.skc ? 'Campeonato em andamento' : 'Entrar no campeonato de skate', run: () => { if (LV.skc) return; const e = evGate('evSkate'); if (!e) return; if (!rides().includes('skate')) { LV.msg('Você precisa de um skate (loja de Negócios › Estilo de vida).'); return; } if (LV.ride !== 'skate') { LV.msg('Suba no skate (V) e fale de novo para começar.'); return; } evMark('evSkate'); LV.skc = { t: 60, n: 0, ui: 0 }; LV.msg('🛹 Valendo! Acerte 5 manobras em 60 s: ande e aperte Espaço.'); } },
   cama: { txt: () => (($s.CR.tour && $s.CR.tour.pending) ? 'Descansar até o torneio' : 'Descansar hoje (+14 energia)'), run: () => { if ($s.CR.tour && $s.CR.tour.pending) crRestUntil(); else crRest(); } },
   tv: { txt: () => (($s.CR.talks || []).length ? 'Ver a entrevista pendente' : 'Ver o noticiário'), run: () => { if (($s.CR.talks || []).length) LV.actions.openCareer(); else LV.msg('📺 ' + ((($s.CR.feed || [])[0] || {}).t || 'Nada de novo no circuito hoje.')); } },
   trofeus: { txt: () => 'Ver troféus', run: () => { const t = $s.CR.titles || {}, n = Object.values(t).reduce((a, b) => a + b, 0); LV.msg(n ? '🏆 ' + n + ' títulos na estante.' : 'A estante está esperando o primeiro troféu.'); } },
@@ -1543,7 +1550,12 @@ const ACT = {
   jogos: { txt: () => 'Jogar sinuca e fliperama (+2 energia)', run: () => { const C = $s.CR, k = C.season + '-' + C.week + '-' + C.day; if (C.gameDay === k) { LV.msg('Já jogou hoje: amanhã tem revanche.'); return; } C.gameDay = k; C.energy = Math.min(100, C.energy + 2); LV.msg(['🎱 Encaçapou a bola 8 de tabela!', '🕹️ Recorde novo no fliperama!', '⚽ Ganhou no pebolim por 10 a 7.'][Math.floor(Math.random() * 3)]); saveCareer(); } },
   cinema: { txt: () => 'Ver um filme no cinema de casa (+2 energia)', run: () => { const C = $s.CR, k = C.season + '-' + C.week + '-' + C.day; if (C.cineDay === k) { LV.msg('Uma sessão por dia: já assistiu hoje.'); return; } C.cineDay = k; C.energy = Math.min(100, C.energy + 2); LV.msg('🍿 ' + ['Filme de ação com pipoca', 'Revendo a sua última final', 'Documentário do circuito', 'Comédia com a família'][Math.floor(Math.random() * 4)] + ': +2 de energia.'); } },
   armario: { txt: () => 'Abrir o ' + (crInv('moradia') >= 3 ? 'closet' : 'guarda-roupa'), run: () => wardrobe() },
-  social: { txt: () => (Object.values($s.CR.mats || {}).some(v => v > 0) ? 'Doar materiais para a escolinha' : 'Dar aula e jogar com a garotada'), run: () => { if (Object.values($s.CR.mats || {}).some(v => v > 0)) { matsDonate(); return; } const C = $s.CR, k = C.season + '-' + C.week; if (C.socialW === k) { LV.msg('Você já foi ao projeto esta semana. A garotada manda um abraço!'); return; } C.socialW = k; crAddFama(.8); C.energy = Math.max(0, C.energy - 3); LV.msg('🤝 Aula no projeto: as crianças jogaram com você e postaram tudo (+0,8 de fama).'); } },
+  social: { txt: () => (Object.values($s.CR.mats || {}).some(v => v > 0) ? 'Doar materiais para a escolinha' : 'Dar aula e jogar com a garotada'), run: () => { if (Object.values($s.CR.mats || {}).some(v => v > 0)) { matsDonate(); return; } const C = $s.CR, k = C.season + '-' + C.week; if (C.socialW === k) { LV.msg('Você já foi ao projeto esta semana. A garotada manda um abraço!'); return; } C.socialW = k; crAddFama(.8); C.energy = Math.max(0, C.energy - 3);
+    const M = MEM(); if (!M.kid) { const g = Math.random() < .5 ? 'f' : 'm'; M.kid = { g, name: pick(g === 'f' ? ['Lara', 'Malu', 'Bia', 'Helena', 'Ana Clara'] : ['Davi', 'Theo', 'Pedrinho', 'Kauã', 'Bento']), n: 0, w0: absWk() }; }
+    const K = M.kid; K.n++; const a = K.g === 'f' ? 'a' : 'o';
+    const kl = K.n === 1 ? K.name + ', de 9 anos, não largou do seu pé a aula toda.' : K.n < 4 ? K.name + ' já acerta o saque por cima!' : K.n < 6 ? K.name + ' ganhou de todos os colegas no treino.' : K.n < 10 ? K.name + ' foi campe' + (K.g === 'f' ? 'ã' : 'ão') + ' do torneio infantil da cidade!' : K.name + ' já treina com os juvenis e quer ser profissional.';
+    if (K.n === 10) crNews('Revelação: ' + K.name + ', cri' + a + ' do projeto social de ' + nameOf(C.me).split(' ')[0] + ', é convocad' + a + ' para a seleção juvenil.', '🌱');
+    LV.msg('🤝 Aula no projeto (+0,8 de fama). ' + kl); } },
   salaTrofeus: { txt: () => 'Ver a sala de troféus', run: () => { const L = trophyList(); LV.msg(L.length ? '🏆 ' + L.length + ' títulos. O maior: ' + ((TIERS[L[0]] && TIERS[L[0]].nome) || '') + ' (' + TROPHY_LOOK[L[0]] + '). Cada torneio tem o seu troféu: ' + [...new Set(L)].map(t => TIERS[t].curto + ' = ' + TROPHY_LOOK[t]).join(', ') + '.' : 'Os pedestais estão esperando o primeiro título.'); } },
   pet: { txt: () => { const P2 = LV.nearPet; if (!P2) return ''; return !P2.name ? 'Dar um nome ao ' + P2.kind : (P2.kind === 'cachorro' ? (P2.follow ? 'Brincar com ' + P2.name + ' · mandar ficar' : 'Brincar com ' + P2.name + ' · chamar') : 'Fazer carinho em ' + P2.name); }, run: () => petInteract() },
   ctJogo: { txt: () => 'Marcar um jogo-treino', run: () => friendlyPicker() },
@@ -1608,6 +1620,85 @@ function exit(toCareer = true) {
   if (toCareer) { document.body.classList.add('in-menu'); document.getElementById('career').hidden = false; if (LV.actions.render) LV.actions.render(); }
 }
 
+// ---------- NPCs que lembram de você ----------
+// fãs com quem você tirou foto voltam dias depois com a sua camiseta; a criança do projeto social cresce (e vira jogadora);
+// os moradores comentam o luau, o show ou o torneio da praça em que te viram; quem te pede favores sempre te trata como amigo
+const absWk = () => ($s.CR.season - 1) * 52 + $s.CR.week;
+const MEM = () => { const C = $s.CR; C.mem = C.mem || { fans: [], ev: {} }; C.mem.ev = C.mem.ev || {}; C.mem.fans = C.mem.fans || []; return C.mem; };
+function npcMem(kind) { MEM().ev[kind] = { w: absWk(), d: dayKey() }; }
+const EV_LINE = { luau: ['Te vi no luau sábado! Você canta mal, mas canta com vontade, hein!', 'Que luau aquele de sábado! A fogueira foi até tarde.'], show: ['Você tava no show da orla! Eu tava logo atrás de você.', 'Curtiu o show de quarta? A banda é do meu primo!'], skate: ['Vi suas manobras no campeonato de skate! Tem que ensinar aquele kickflip.', 'Você ganhou o campeonato de skate, né? Meu filho não fala de outra coisa.'], torneio: ['Assisti à final do torneio da praça! Que smash no último ponto!', 'Você levou o troféu da praça! A galera ainda tá comentando.'] };
+function shirtOf(o, col) { o.traverse(m => { if (m.isMesh && m.geometry && m.geometry.parameters && Math.abs((m.geometry.parameters.width || 0) - .44) < .001) { m.material = m.material.clone(); m.material.color.set(col); } }); }
+// conversa especial (fã que volta, ex-aluno do projeto, lembrança de evento): devolve true se assumiu a conversa
+function npcMemTalk(n) {
+  const C = $s.CR, M = MEM(), aw = absWk(), me = nameOf(C.me).split(' ')[0], lk = (C.me && C.me.look) || {}, my = (lk.outfit && lk.outfit.c1) || lk.shirt || '#ff6a00';
+  let line = null, opts = null, role = '';
+  const back = !n.mem && M.fans.find(f => !f.back && aw - f.w >= 1);
+  const kid = M.kid && M.kid.n >= 6 && !n.mem && M.kid.seenD !== dayKey() ? M.kid : null;
+  const evk = Object.keys(M.ev).find(k => M.ev[k].d !== dayKey() ? aw - M.ev[k].w <= 1 : false);
+  if (back && Math.random() < .45) { back.back = true; n.mem = 'fa'; n.name = back.name; n.g = back.g; role = n.g === 'f' ? 'sua fã' : 'seu fã'; shirtOf(n.o, my);
+    line = 'Lembra de mim? A gente tirou foto ' + (aw - back.w <= 1 ? 'semana passada' : 'umas semanas atrás') + '! Olha só: comprei a sua camiseta, ' + me + '!';
+    opts = [['Autografar a camiseta', 'Vou emoldurar! Obrigad' + (n.g === 'f' ? 'a' : 'o') + ' demais!', { fama: .3 }], ['Tirar outra foto', 'Agora vai ser a foto de perfil!', { fama: .2 }]]; }
+  else if (kid && Math.random() < .35) { kid.seenD = dayKey(); n.mem = 'kid'; n.name = kid.name; n.g = kid.g; role = kid.n >= 10 ? 'ex-alun' + (kid.g === 'f' ? 'a' : 'o') + ' do projeto, agora juvenil' : 'alun' + (kid.g === 'f' ? 'a' : 'o') + ' do projeto social';
+    line = kid.n >= 10 ? (C.me.fem ? 'Professora' : 'Professor') + '! Fui convocad' + (kid.g === 'f' ? 'a' : 'o') + ' para a seleção juvenil! Tudo começou naquela aula no projeto.' : 'Ô ' + me + '! Treinei o saque que você ensinou e ganhei do meu primo de 6 a 2!';
+    opts = [['Dar umas dicas de smash', 'Vou treinar todo dia! Um dia jogo com você no circuito.', { fama: .2 }], ['Dar a sua munhequeira de presente', 'Vou usar em todos os jogos!', { fama: .3 }]]; }
+  else if (evk && EV_LINE[evk] && Math.random() < .4) { n.mem = 'ev'; line = pick(EV_LINE[evk]); delete M.ev[evk];
+    opts = [['Foi demais mesmo!', 'Semana que vem tem mais, hein!', { fama: .1 }], ['Você estava lá também?', 'Claro! Não perco um.', {}]]; }
+  if (!line) return null;
+  return { line, opts, role };
+}
+function festMenu() {
+  const C = $s.CR, el = talkBox(), it = [['🥟', 'Pastel de camarão', 30, 3], ['🍧', 'Açaí na tigela', 45, 5], ['🍢', 'Espetinho e caldo de cana', 40, 4]];
+  el.innerHTML = '<div class="card lv-fr"><div class="eyebrow">🍢 Festival gastronômico</div><h3>Qual barraca?</h3><p class="cr-note">As barracas da cidade vieram todas para a feira hoje. Cada prato dá energia, e a galera adora te ver por ali (+0,3 de fama).</p><div class="cta-row">'
+    + it.map((x, i) => '<button type="button" class="ghost" data-f="' + i + '">' + x[0] + ' ' + x[1] + ' · $' + x[2] + ' · +' + x[3] + ' ⚡</button>').join('') + '<button type="button" class="ghost" data-x>Agora não</button></div></div>';
+  el.hidden = false; LV.modal = true;
+  el.querySelector('[data-x]').onclick = () => { el.hidden = true; LV.modal = false; };
+  el.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { const x = it[+b.dataset.f]; el.hidden = true; LV.modal = false; if (C.money < x[2]) { LV.msg('Dinheiro insuficiente.'); return; }
+    C.money -= x[2]; C.energy = Math.min(100, C.energy + x[3]); crAddFama(.3); evMark('evFest'); npcMem('festival'); LV.msg(x[0] + ' ' + x[1] + ': delícia! +' + x[3] + ' de energia.'); hud(true); });
+}
+// ---------- eventos ao vivo na cidade ----------
+// sábado: torneio numa praça (prêmio triplo) e luau na praia à noite; domingo: festival gastronômico na feira e campeonato
+// de skate na orla; quarta (semanas pares): show na orla. Aparecem no mapa com ícone e só valem no horário
+function liveEvents() {
+  const C = $s.CR; if (!C) return [];
+  const wk = C.season * 53 + C.week, d = C.day, out = [], pz = LV.spots.filter(q => q.id === 'praca' && q.plaza);
+  if (d === 6 && pz.length) { const q = pz[wk % pz.length]; out.push({ id: 'evTorneio', ic: '🏆', name: 'Torneio da ' + q.plaza.name, x: q.x, z: q.z, from: 9, to: 18, plaza: q.plaza.id, sub: 'vença na quadra: prêmio triplo e troféu', noSpot: true }); }
+  if (d === 6) out.push({ id: 'evLuau', ic: '🔥', name: 'Luau na praia', x: 150, z: -62, from: 19.5, to: 24, sub: 'música, fogueira e a galera do bairro' });
+  if (d === 7) out.push({ id: 'evFest', ic: '🍢', name: 'Festival gastronômico', x: 182, z: 143, from: 10, to: 18, sub: 'barracas de comida da cidade' });
+  if (d === 7) out.push({ id: 'evSkate', ic: '🛹', name: 'Campeonato de skate', x: 100, z: 3, from: 13, to: 19, sub: 'de skate: 5 manobras em 60 s' });
+  if (d === 3 && wk % 2 === 0) out.push({ id: 'evShow', ic: '🎸', name: 'Show na orla', x: 60, z: -22, from: 19, to: 23.9, sub: 'banda ao vivo na areia' });
+  return out;
+}
+const evOn = e => { const h = clk().m / 60; return h >= e.from && h < e.to; };
+const evShow = e => { const h = clk().m / 60; return h < e.to && h > e.from - 3; }; // aparece 3 h antes
+const evFind = id => liveEvents().find(e => e.id === id);
+const hh = h => String(Math.floor(h)).padStart(2, '0') + 'h' + (h % 1 ? String(Math.round(h % 1 * 60)).padStart(2, '0') : '');
+function evRefresh() {
+  const key = dayKey() + '|' + (LV.group ? LV.group.uuid : '');
+  if (LV.evKey !== key) {
+    LV.evKey = key; (LV.evObjs || []).forEach(o => o.parent && o.parent.remove(o)); LV.evObjs = []; LV.spots = LV.spots.filter(q => !q.ev); LV.evAnn = {};
+    if (!LV.group) return;
+    for (const e of liveEvents()) {
+      const bm = new THREE.Mesh(new THREE.CylinderGeometry(.9, .9, 40, 14, 1, true), new THREE.MeshBasicMaterial({ color: '#ff8a1f', transparent: true, opacity: .22, depthWrite: false })); bm.position.set(e.x, 20, e.z); LV.group.add(bm); LV.evObjs.push(bm); bm.userData.ev = e;
+      if (e.noSpot) continue;
+      spot(LV.group, e.id, e.x, e.z, e.ic + ' ' + e.name, hh(e.from) + '–' + hh(e.to) + ' · ' + e.sub, 1.6);
+      const S3 = LV.spots[LV.spots.length - 1]; S3.ev = e; LV.evObjs.push(S3.ring, S3.label);
+      if (e.id === 'evLuau') { const f = new THREE.Group(); f.position.set(e.x + 3, 0, e.z); for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2, lg = cyl(f, .07, .09, 1.3, Math.cos(a) * .35, .5, Math.sin(a) * .35, '#6b4a33'); lg.rotation.set(Math.sin(a) * .5, 0, -Math.cos(a) * .5); }
+        const fl = new THREE.Mesh(new THREE.ConeGeometry(.55, 1.5, 8), new THREE.MeshBasicMaterial({ color: '#ff8a1f' })); fl.position.y = 1.05; const fi = new THREE.Mesh(new THREE.ConeGeometry(.3, 1, 8), new THREE.MeshBasicMaterial({ color: '#ffe066' })); fi.position.y = -.15; fl.add(fi); f.add(fl); f.userData.flame = fl; LV.group.add(f); LV.evObjs.push(f); LV.evFire = f; }
+    }
+  }
+  const t = performance.now() / 1000;
+  (LV.evObjs || []).forEach(o => { const e = o.userData && o.userData.ev; if (e) { const on = evOn(e), h = clk().m / 60; o.visible = on || (h < e.from && h > e.from - 3); o.material.opacity = on ? .26 + Math.sin(t * 3) * .06 : .1;
+    if (on && !LV.evAnn[e.id]) { LV.evAnn[e.id] = 1; LV.msg(e.ic + ' Começou: ' + e.name + ' (' + hh(e.from) + '–' + hh(e.to) + '). Veja no mapa.'); } } });
+  if (LV.evFire && LV.evFire.userData.flame) { const fl = LV.evFire.userData.flame; fl.scale.set(1 + Math.sin(t * 9) * .1, 1 + Math.sin(t * 13) * .2, 1); }
+  // campeonato de skate em andamento
+  if (LV.skc) { const k = LV.skc; k.t -= LV.lastDt || 0;
+    if (LV.ride !== 'skate') { LV.skc = null; LV.msg('🛹 Você desceu do skate: campeonato encerrado sem nota.'); }
+    else if (k.n >= 5) { LV.skc = null; const C = $s.CR, pr = 400 + 150 * Math.min(8, C.maxTier || 0); C.money += pr; crAddFama(1.5); npcMem('skate'); LV.msg('🏆 Campeão do campeonato de skate! ' + k.n + ' manobras: +$' + pr + ' e +1,5 de fama.'); saveCareer(); }
+    else if (k.t <= 0) { LV.skc = null; LV.msg('⏱️ Acabou o tempo: ' + k.n + ' de 5 manobras. Fica para o próximo domingo!'); }
+    else if ((k.ui -= LV.lastDt || 0) <= 0) { k.ui = 1; const el = document.getElementById('livreMsg'); if (el) { el.textContent = '🛹 Campeonato: ' + k.n + '/5 manobras · ' + Math.ceil(k.t) + ' s (Espaço pula)'; el.hidden = false; LV.msgT = 1.5; } } }
+}
+function evGate(id) { const e = evFind(id); if (!e) { LV.msg('Esse evento não é hoje.'); return null; } if (!evOn(e)) { LV.msg(e.ic + ' ' + e.name + ': ' + (clk().m / 60 < e.from ? 'começa às ' + hh(e.from) : 'já acabou por hoje') + '.'); return null; } const C = $s.CR; C.evDone = C.evDone || {}; if (C.evDone[id] === dayKey()) { LV.msg('Você já participou do ' + e.name.toLowerCase() + ' hoje.'); return null; } return e; }
+function evMark(id) { const C = $s.CR; C.evDone = C.evDone || {}; C.evDone[id] = dayKey(); saveCareer(); }
 // ---------- relógio e ciclo de dia e noite ----------
 // o dia no mundo livre começa às 8h e o relógio anda 1,2 minuto de jogo por segundo (um dia inteiro ≈ 13 min); às 23h59
 // para até você dormir. Pôr do sol perto das 18h, noite das 19h30 às 5h: céu com estrelas, postes e janelas acesos
@@ -1643,7 +1734,7 @@ function clkTick(dt) {
 const _v = new THREE.Vector3(), _w = new THREE.Vector3();
 function tick(dt) {
   if (!LV.on) return;
-  clkTick(dt);
+  LV.lastDt = dt; clkTick(dt); evRefresh();
   // os outros jogadores somem
   [partner, cpuA, cpuB].forEach(p => { if (p && p.livreHide) { if (p.model) p.model.group.visible = false; if (p.skin) { p.skin.holder.visible = false; p.skin.racket.visible = false; } } });
   const k = LV.keys, run = k.shift;
@@ -1710,7 +1801,7 @@ function tick(dt) {
     const want = inPool || sea > .5 ? 0 : sea > 0 ? -.6 * sea : 0; human.liftY = (human.liftY || 0) + (want - (human.liftY || 0)) * Math.min(1, dt * 5); LV.swim = inPool || sea > .5; }
   if (LV.arrow) { LV.arrow.rotation.y += dt * 2; LV.arrow.position.y = 4.2 + Math.sin(performance.now() / 300) * .25; }
   if ((near && near.id) !== (LV.near && LV.near.id)) { LV.near = near; prompt(); } else LV.near = near;
-  LV.spots.forEach(s => { const d = Math.hypot(px - s.x, pz - s.z); s.label.visible = d < 16; });
+  LV.spots.forEach(s => { const d = Math.hypot(px - s.x, pz - s.z), hid = s.ev && !evShow(s.ev); s.label.visible = d < 16 && !hid; if (s.ev) s.ring.visible = !hid; });
   // nome do lugar onde está
   { const [hw, hd] = LV.house || [6, 5], where = px > -hw && px < hw && pz > -hd && pz < hd ? 'Casa de ' + nameOf($s.CR.me).split(' ')[0] : crLife('trofeus') && px > -hw - 8.6 && px < -hw && pz > -hd && pz < -hd + 7.4 ? 'Sala de troféus' : LV.swim ? 'Nadando' : px > hw && px < hw + 16 && pz > -10 && pz < 12 ? 'Quintal' : pz < -hd && pz > -hd - 10 && px > -15 && px < 15 ? 'Área da piscina' : LV.inPlaza ? ((LV.plazas || []).find(q => q.id === LV.inPlaza) || {}).name : px > VX - 53 && px < VX + 53 && pz > VZ - 51 && pz < VZ + 45 ? ($s.CR.tour && !$s.CR.tour.pending && !$s.CR.tour.done ? String($s.CR.tour.name).replace(/ · .*$/, '') : 'Quadras da Orla') : pz < -12 ? 'Praia' : pz > 30 && px > 92 ? 'Comércio' : px > 33 && px < 59 && pz > 29 && pz < 47 ? 'Arena de treino' : px > 61 && px < 90 && pz > 29 ? 'Centro de treinamento' : pz > 17 && pz < 28 ? 'Rua da praia' : 'Bairro';
     if (where !== LV.where) { LV.where = where; const e = document.querySelector('#livreHud .lv-where'); if (e) e.textContent = where; } }
@@ -1756,10 +1847,10 @@ function cam(dt) {
   if (k[' '] && !LV.jHeld && LV.jy <= 0 && RK !== 'carro' && !LV.swim) { LV.jHeld = true;
     if (RK === 'pe') { human.jump = .55; human.jumpDur = .55; human.jumpH = .42; }
     else { LV.jv = RK === 'skate' ? 4.6 : 4.1; LV.jy = .001; LV.trick = null;
-      if (RK === 'skate' && sp > 1 && Math.random() < .6) { LV.trick = ['kickflip', 'shove-it', 'heelflip', '360 flip', 'pop shove-it'][Math.floor(Math.random() * 5)]; LV.msg('🛹 ' + LV.trick + '!'); }
+      if (RK === 'skate' && sp > 1 && Math.random() < (LV.skc ? .85 : .6)) { LV.trick = ['kickflip', 'shove-it', 'heelflip', '360 flip', 'pop shove-it'][Math.floor(Math.random() * 5)]; LV.msg('🛹 ' + LV.trick + '!'); }
       else if (RK === 'skate') LV.trick = 'ollie'; } }
   if (!k[' ']) LV.jHeld = false;
-  if (LV.jy > 0) { LV.jv -= 13 * dt; LV.jy += LV.jv * dt; if (LV.jy <= 0) { LV.jy = 0; LV.jv = 0; LV.trick = null; } }
+  if (LV.jy > 0) { LV.jv -= 13 * dt; LV.jy += LV.jv * dt; if (LV.jy <= 0) { if (LV.skc && LV.trick && LV.trick !== 'ollie') LV.skc.n++; LV.jy = 0; LV.jv = 0; LV.trick = null; } }
   const airT = LV.jy > 0 ? Math.min(1, LV.jy / .5) : 0, tAir = LV.jv ? 1 - (LV.jv + 4.6) / 9.2 : 0; // (0 → 1 do salto até o pouso)
   // veículos animados: rodas girando, pedalada no ritmo da velocidade, inclinação nas curvas, prancha girando nas manobras
   const yawRate = ((LV.yaw - (LV.lastYaw ?? LV.yaw) + Math.PI * 3) % (Math.PI * 2) - Math.PI) / Math.max(dt, 1e-3); LV.lastYaw = LV.yaw;
@@ -2028,6 +2119,8 @@ function minimap() {
   (LV.lots || []).forEach(([a, b, w, d, k]) => poly(a - w / 2, b - d / 2, a + w / 2, b + d / 2, k === 's' ? '#e3b5a0' : k === 'a' ? '#b9bec6' : '#d6c3a5'));
   const [hw, hd] = LV.house || [6, 5]; poly(-hw - 1, -hd - 1, hw + 1, hd + 1, '#c0392b'); poly(34, 30, 58, 46, '#2457c5'); if (crInv('ct') >= 1) poly(59, 31, 81, 45, '#1d2a4a');
   MM.t += .15; const pulse = 3 + Math.sin(MM.t) * 1.2;
+  { x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (MM.big ? 20 : 15) + 'px sans-serif'; for (const e of liveEvents()) { const h = clk().m / 60; if (h >= e.to) continue; let [sx, sy] = T(e.x, e.z); if (evOn(e)) [sx, sy] = [Math.max(10, Math.min(W - 10, sx)), Math.max(10, Math.min(H - 10, sy))]; else if (sx < 0 || sy < 0 || sx > W || sy > H) continue;
+    x.globalAlpha = evOn(e) ? 1 : .5; x.beginPath(); x.arc(sx, sy, MM.big ? 13 : 10, 0, Math.PI * 2); x.fillStyle = '#04122e'; x.fill(); x.fillText(e.ic, sx, sy + 1); x.globalAlpha = 1; } }
   const edge = ([sx, sy]) => [Math.max(8, Math.min(W - 8, sx)), Math.max(8, Math.min(H - 8, sy))]; // fora do mapa pequeno: fica na borda, apontando o caminho
   const star = (sx, sy, r) => { x.beginPath(); for (let i = 0; i < 10; i++) { const a = -Math.PI / 2 + i * Math.PI / 5, rr = i % 2 ? r * .45 : r; x.lineTo(sx + Math.cos(a) * rr, sy + Math.sin(a) * rr); } x.closePath(); x.fillStyle = '#b44dff'; x.fill(); x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke(); };
   for (const t of missionTargets()) { const [sx, sy] = edge(T(t.x, t.z)); if (t.dl) { star(sx, sy, (MM.big ? 9 : 7) + pulse * .4); continue; } x.beginPath(); x.arc(sx, sy, pulse + (MM.big ? 3 : 1), 0, Math.PI * 2); x.fillStyle = t.st ? 'rgba(255,210,63,.9)' : 'rgba(255,255,255,.9)'; x.fill(); x.strokeStyle = '#04122e'; x.lineWidth = 1.5; x.stroke(); }
@@ -2138,5 +2231,5 @@ addEventListener('contextmenu', e => { if (LV.on && e.target && e.target.tagName
 addEventListener('auxclick', e => { if (LV.on && e.button === 1) e.preventDefault(); });
 { let pin = 0; addEventListener('touchmove', e => { if (!LV.on || e.touches.length !== 2) { pin = 0; return; } const d = Math.hypot(e.touches[0].clientX - e.touches[1].clientX, e.touches[0].clientY - e.touches[1].clientY); if (pin) LV.zoom = Math.max(2.2, Math.min(22, LV.zoom * pin / d)); pin = d; }, { passive: true }); addEventListener('touchend', () => { pin = 0; }); }
 
-if (typeof window !== 'undefined') window.__pdoLivre = { LV, enter, exit, tick, interact, P, H0, FAN_LINES, missionEvent };
+if (typeof window !== 'undefined') window.__pdoLivre = { LV, enter, exit, tick, interact, P, H0, FAN_LINES, missionEvent, npcTalk };
 export { racketBag, LV as LIVRE, enter as livreEnter, exit as livreExit, tick as livreTick, cam as livreCam, pressCam, hubCam, hubOn, hubOff };
