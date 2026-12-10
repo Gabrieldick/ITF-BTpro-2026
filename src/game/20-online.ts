@@ -161,6 +161,10 @@ function backupSettings() { if (!ON.backup) ON.backup = JSON.parse(JSON.stringif
 // ---------- anfitrião: sala ----------
 const guestById = id => ON.guests.find(g => g.id === id);
 const members = () => [ON.self].concat(ON.guests);
+// conta de quem está na sala (para os pontos do ranking online): id do usuário no Supabase, ou '' sem conta
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const myUid = () => { try { return CL.sess ? String(JSON.parse(atob(CL.sess.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || '') : ''; } catch (e) { return ''; } };
+const sU = u => typeof u === 'string' && UUID_RE.test(u) ? u : '';
 async function createRoom() {
   if (NET.role) return;
   const name = myName();
@@ -174,7 +178,7 @@ async function createRoom() {
     }
     if (!peer) throw { type: 'unavailable-id' };
     ON.peer = peer; ON.code = code; ON.open = true; NET.role = 'host'; backupSettings(); S.cpuLv = 3;
-    ON.self = { id: 'host', name, pick: S.settings.pick.me };
+    ON.self = { id: 'host', name, pick: S.settings.pick.me, u: myUid() };
     const pk = S.settings.pick;
     ON.room = { kind: 'match', mode: S.settings.mode === 'simples' ? 'simples' : 'dupla', seats: { A1: 'host', A2: null, B1: null, B2: null }, cpu: { A1: pk.mate, A2: pk.mate, B1: pk.o1, B2: pk.o2 }, champ: null, playing: false };
     fixCpu();
@@ -226,7 +230,7 @@ function sanL(L) {
   if (!L || typeof L !== 'object') return null;
   const members = (Array.isArray(L.members) ? L.members : []).slice(0, 16).filter(m => m && typeof m === 'object').map(m => {
     const id = sId(m.id), cc = m.cc ? sanitizeCC(m.cc, id) : null;
-    return { id, name: cutName(m.name, 16) || 'Jogador', pick: sId(m.pick), rtt: nI(m.rtt, 0, 9999), cc, rk: RACKET_STATS[m.rk] && m.rk !== 'assinatura' ? m.rk : '' };
+    return { id, u: sU(m.u), name: cutName(m.name, 16) || 'Jogador', pick: sId(m.pick), rtt: nI(m.rtt, 0, 9999), cc, rk: RACKET_STATS[m.rk] && m.rk !== 'assinatura' ? m.rk : '' };
   });
   const seats = {}, cpu = {};
   for (const k of SEAT_KEYS) { seats[k] = L.seats && L.seats[k] ? sId(L.seats[k]) : null; cpu[k] = L.cpu && L.cpu[k] ? sId(L.cpu[k]) : null; }
@@ -249,7 +253,7 @@ function fixCpu() {
 function lobbyState() {
   return {
     code: ON.code, kind: ON.room.kind, mode: ON.room.mode, games: S.settings.games, diff: S.settings.diff, court: S.settings.court || 'praia',
-    members: members().map(m => ({ id: m.id, name: m.name, pick: m.pick, rtt: m.id === 'host' ? 0 : Math.round(m.rtt), cc: m.cc || null, rk: m.rk || '' })),
+    members: members().map(m => ({ id: m.id, u: m.u || '', name: m.name, pick: m.pick, rtt: m.id === 'host' ? 0 : Math.round(m.rtt), cc: m.cc || null, rk: m.rk || '' })),
     seats: ON.room.seats, cpu: ON.room.cpu, champ: ON.room.champ, playing: ON.room.playing, cpuLv: ON.room.cpuLv || 3, gm: ON.room.gm === 'caos' ? 'caos' : '',
   };
 }
@@ -296,7 +300,7 @@ function hostData(g, d) {
   if (k === 'bye') { guestLost(g, g.name + ' saiu da sala.'); return; }
   if (k === 'hello') {
     if (!d[1] || d[1].v !== PROTO) { sendTo(g.conn, ['old']); return; }
-    g.name = cutName(d[1].name, 16) || 'Jogador';
+    g.name = cutName(d[1].name, 16) || 'Jogador'; g.u = sU(d[1].u);
     const want = d[1].pick, used = new Set(members().filter(x => x !== g).map(x => x.pick));
     g.pick = ROSTER.some(c => c.id === want) && !used.has(want) ? want : byOvr().find(ch => !used.has(ch.id)).id;
     if (!ON.guests.includes(g)) ON.guests.push(g);
@@ -536,7 +540,7 @@ async function joinRoom() {
       });
     });
     NET.role = 'guest'; ON.open = true; backupSettings();
-    send(['hello', { v: PROTO, name, pick: S.settings.pick.me }]);
+    send(['hello', { v: PROTO, name, pick: S.settings.pick.me, u: myUid() }]);
     send(['pd', S.settings.playerDiff || 3]); // a sua dificuldade de timing vale nas suas barras e golpes
     clearInterval(ON.hb);
     ON.hb = setInterval(() => {
@@ -815,6 +819,16 @@ function guestTick() {
   if (inPlay() === $('netChip').hidden) chipStatus();
 }
 NET.guestTick = guestTick;
+// partida da sala (não campeonato): contas dos parceiros e dos adversários, para os pontos do ranking
+NET.rateInfo = () => {
+  const L = ON.L; if (!L || L.kind !== 'match' || !L.seats) return null;
+  const mySeat = SEAT_KEYS.find(k => L.seats[k] === ON.myId); if (!mySeat) return null;
+  const uOf = id => { const m = (L.members || []).find(x => x.id === id); return m ? m.u || '' : ''; };
+  const keys = L.mode === 'simples' ? ['A1', 'B1'] : SEAT_KEYS, mine = mySeat[0];
+  const mates = [], opps = []; let oppCpu = 0;
+  keys.forEach(k => { if (k === mySeat) return; const id = L.seats[k], u = id ? uOf(id) : ''; if (k[0] === mine) { if (u) mates.push(u); } else if (u) opps.push(u); else if (!id) oppCpu++; });
+  return { mates, opps, oppCpu, cpuLv: L.cpuLv || 3 };
+};
 NET.caosUse = () => { if (NET.role === 'guest' && ON.inMatch) send(['pw']); }; // modo Caos: pede ao anfitrião para usar o seu poder
 
 // ---------- sair ----------

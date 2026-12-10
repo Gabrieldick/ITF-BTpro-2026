@@ -1533,7 +1533,7 @@ body.lv-photo #livreHud, body.lv-photo #livreMap, body.lv-photo .mus-box, body.l
 /* ranking global */
 .am-rktabs { gap: 6px; }
 .am-rk { display: grid; gap: 4px; max-height: 52vh; overflow: auto; }
-.am-rkr { display: grid; grid-template-columns: 34px 1fr auto 52px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px; background: var(--ui-tile); font: 13px var(--f-ui-body); }
+.am-rkr { display: grid; grid-template-columns: 34px 1fr auto 76px; gap: 8px; align-items: center; padding: 6px 8px; border-radius: 4px; background: var(--ui-tile); font: 13px var(--f-ui-body); }
 .am-rkr em { font-style: normal; text-align: center; color: var(--ui-sub); }
 .am-rkr span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .am-rkr small { color: var(--ui-sub); }
@@ -1596,3 +1596,5 @@ body.hero-menu #menu[data-step="home"] .tiles { align-items: stretch; } body.her
 .cl-why ul { margin: 0; padding: 0; list-style: none; display: grid; gap: 5px; }
 .cl-why li { display: flex; gap: 8px; align-items: baseline; font: 14px/1.35 var(--f-ui-body); }
 .cl-why i { font-style: normal; width: 20px; flex: none; text-align: center; }
+
+.pts-up { color: #9be15d; } .pts-dn { color: #ff7b7b; } .am-pts { margin-left: 4px; }

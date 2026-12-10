@@ -56,7 +56,7 @@ async function syncWL() {
     const t = Array.isArray(r) ? r[0] : r; if (t && typeof t.wins === 'number') { WL.pw -= w; WL.pl -= l; WL.w = t.wins + WL.pw; WL.l = t.losses + WL.pl; wlSave(); render(); } } catch (e) { if (/add_result|function/.test(e.message)) AM.hasWL = false; }
   wlBusy = false;
 }
-const wlTxt = () => '<span class="am-wl" title="Partidas online: vitórias – derrotas">' + WL.w + 'V – ' + WL.l + 'D</span>';
+const wlTxt = () => '<span class="am-wl" title="Partidas online: vitórias – derrotas">' + WL.w + 'V – ' + WL.l + 'D</span>' + (typeof AM.pts === 'number' ? '<span class="am-wl am-pts" title="Pontos do ranking online">🏅 ' + AM.pts + '</span>' : '');
 const lvBar = (xp, wide) => { const v = lvOf(xp); return '<span class="am-lv' + (wide ? ' wide' : '') + '" title="' + v.cur + ' / ' + v.need + ' XP para o nível ' + (v.L + 1) + '"><b>Nv ' + v.L + '</b>' + (wide ? '<i><u style="width:' + Math.round(v.cur / v.need * 100) + '%"></u></i><small>' + v.cur + '/' + v.need + ' XP</small>' : '') + '</span>'; };
 S.onMatchEnd = o => {
   if (o.online) { if (o.won) { WL.w++; WL.pw++; } else { WL.l++; WL.pl++; } wlSave(); syncWL(); }
@@ -66,7 +66,20 @@ S.onMatchEnd = o => {
   const v = lvOf(LV.xp);
   o.addLine('<p class="cr-note am-xpline">+' + gain + ' XP · ' + (v.L > before ? '<b>subiu para o nível ' + v.L + '!</b>' : 'nível ' + v.L) + ' (' + v.cur + '/' + v.need + ')' + (CL.sess ? '' : ' · entre na conta para guardar o nível') + '</p>');
   syncXp(); badge();
+  if (o.online) ratePts(o);
 };
+// pontos do online (supabase/pontos.sql): ganha quando vence, perde quando perde; o tamanho depende dos pontos do adversário
+async function ratePts(o) {
+  const info = NET.rateInfo && NET.rateInfo(); if (!info) return;
+  if (!CL.sess) { o.addLine('<p class="cr-note am-xpline">🏅 Entre na sua conta para valer pontos no ranking online.</p>'); return; }
+  const cpu = info.opps.length ? 0 : info.oppCpu ? info.cpuLv : 0; if (!info.opps.length && !cpu) return;
+  try {
+    const r = await sbRest('rpc/rate_match', { method: 'POST', body: JSON.stringify({ won: !!o.won, opps: info.opps, cpu_lv: cpu }) }), t = Array.isArray(r) ? r[0] : r;
+    if (!t || typeof t.rating !== 'number') return; AM.pts = t.rating; render();
+    const d = t.delta | 0;
+    o.addLine('<p class="cr-note am-xpline">🏅 ' + (d > 0 ? '<b class="pts-up">+' + d + '</b>' : d < 0 ? '<b class="pts-dn">' + d + '</b>' : '±0') + ' pontos no online · agora ' + t.rating + (cpu ? ' (contra a CPU vale pouco)' : '') + '</p>');
+  } catch (e) { if (!/rate_match|function|rating/i.test(e.message || '')) o.addLine('<p class="cr-note am-xpline">🏅 Não deu para registrar os pontos desta partida.</p>'); }
+}
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // meu status para os amigos: escolhido (não perturbe / offline) ou automático (online, ausente após 3 min fora da página)
@@ -88,6 +101,7 @@ async function loadAll0() {
     AM.name = p && p[0] ? p[0].username : null; AM.nameLoaded = true; AM.setup = true; AM.err = '';
     if (p && p[0] && typeof p[0].xp === 'number') { LV.srv = p[0].xp; LV.xp = p[0].xp + LV.pend; lvSave(); syncXp(); }
     // V–D da conta (só depois do supabase/vitorias.sql; sem as colunas, fica o do aparelho)
+    sbRest('profiles?select=rating&user_id=eq.' + me).then(q => { if (q && q[0] && typeof q[0].rating === 'number') { AM.pts = q[0].rating; render(); } }).catch(() => {});
     if (AM.hasWL !== false) { const q = await sbRest('profiles?select=wins,losses&user_id=eq.' + me).catch(() => { AM.hasWL = false; return null; });
       if (q && q[0] && typeof q[0].wins === 'number') { AM.hasWL = true; WL.w = q[0].wins + WL.pw; WL.l = q[0].losses + WL.pl; wlSave(); syncWL(); } }
     const fr = await sbRest('friendships?select=requester,addressee,status') || [];
@@ -264,32 +278,32 @@ function joinInvite(code) {
 const dot = id => { const s = AM.pres[id] || 'off'; return '<i class="am-dot ' + s + '" title="' + ST_TXT[s] + '"></i>'; };
 const hhmm = t => new Date(t).toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
 // ranking global (supabase/ranking.sql): geral e semana por saldo (vitórias − derrotas), nível por XP
-const RK = { tab: 'geral', rows: null, err: '', wk: '', loading: false };
+const RK = { tab: 'pontos', rows: null, err: '', wk: '', loading: false };
 async function loadRank(tab) {
   RK.tab = tab || RK.tab; RK.loading = true; RK.err = ''; render();
   try {
     if (RK.tab === 'semana' && !RK.wk) RK.wk = await sbRest('rpc/week_key', { method: 'POST', body: '{}' });
-    const q = RK.tab === 'nivel' ? 'order=xp.desc' : RK.tab === 'semana' ? 'wk=eq.' + encodeURIComponent(RK.wk) + '&wk_saldo=neq.0&order=wk_saldo.desc,wk_wins.desc' : 'order=saldo.desc,wins.desc';
-    RK.rows = await sbRest('profiles?select=user_id,username,wins,losses,saldo,wk_wins,wk_losses,wk_saldo,xp&username=not.is.null&' + q + '&limit=50') || [];
-  } catch (e) { RK.rows = null; RK.err = /saldo|wk|week_key|column|function/i.test(e.message || '') ? 'O ranking ainda não foi ativado no servidor (falta rodar supabase/ranking.sql no Supabase).' : 'Não deu para carregar o ranking. Confira a conexão.'; }
+    const q = RK.tab === 'pontos' ? 'rated_games=gt.0&order=rating.desc,rated_games.desc' : RK.tab === 'nivel' ? 'order=xp.desc' : RK.tab === 'semana' ? 'wk=eq.' + encodeURIComponent(RK.wk) + '&wk_saldo=neq.0&order=wk_saldo.desc,wk_wins.desc' : 'order=saldo.desc,wins.desc';
+    RK.rows = await sbRest('profiles?select=user_id,username,wins,losses,saldo,wk_wins,wk_losses,wk_saldo,xp' + (RK.tab === 'pontos' ? ',rating,rated_games' : '') + '&username=not.is.null&' + q + '&limit=50') || [];
+  } catch (e) { RK.rows = null; RK.err = /saldo|wk|week_key|rating|rated|column|function/i.test(e.message || '') ? 'O ranking ainda não foi ativado no servidor (falta rodar ' + (RK.tab === 'pontos' ? 'supabase/pontos.sql' : 'supabase/ranking.sql') + ' no Supabase).' : 'Não deu para carregar o ranking. Confira a conexão.'; }
   RK.loading = false; render();
 }
 function rankHTML() {
-  const tabs = [['geral', 'Geral'], ['semana', 'Semana'], ['nivel', 'Nível']].map(([k, n]) => '<button type="button" class="' + (RK.tab === k ? 'cta' : 'ghost') + ' xs" data-am="rktab" data-id="' + k + '">' + n + '</button>').join('');
+  const tabs = [['pontos', 'Pontos'], ['geral', 'Saldo'], ['semana', 'Semana'], ['nivel', 'Nível']].map(([k, n]) => '<button type="button" class="' + (RK.tab === k ? 'cta' : 'ghost') + ' xs" data-am="rktab" data-id="' + k + '">' + n + '</button>').join('');
   let b;
   if (RK.loading) b = '<p class="am-note">Carregando…</p>';
   else if (RK.err) b = '<p class="am-note">' + esc(RK.err) + '</p>';
-  else if (!RK.rows || !RK.rows.length) b = '<p class="am-note">' + (RK.tab === 'semana' ? 'Ninguém jogou online nesta semana ainda. Seja o primeiro!' : 'Ainda sem jogadores no ranking.') + '</p>';
+  else if (!RK.rows || !RK.rows.length) b = '<p class="am-note">' + (RK.tab === 'semana' ? 'Ninguém jogou online nesta semana ainda. Seja o primeiro!' : RK.tab === 'pontos' ? 'Ninguém tem pontos ainda: jogue uma partida online numa sala para começar (todo mundo começa com 1000).' : 'Ainda sem jogadores no ranking.') + '</p>';
   else {
     const me = RK.rows.findIndex(r => r.user_id === AM.me);
     b = '<div class="am-rk">' + RK.rows.map((r, i) => {
       const w = RK.tab === 'semana' ? r.wk_wins : r.wins, l = RK.tab === 'semana' ? r.wk_losses : r.losses, sd = w - l;
-      const val = RK.tab === 'nivel' ? 'Nv ' + lvOf(r.xp || 0).L : (sd > 0 ? '+' : '') + sd;
+      const val = RK.tab === 'pontos' ? (r.rating | 0) + ' pts' : RK.tab === 'nivel' ? 'Nv ' + lvOf(r.xp || 0).L : (sd > 0 ? '+' : '') + sd;
       return '<div class="am-rkr' + (r.user_id === AM.me ? ' me' : '') + '"><em>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + 'º') + '</em><span>@' + esc(r.username) + '</span><small>' + w + 'V ' + l + 'D</small><b>' + val + '</b></div>';
     }).join('') + '</div>' + (me < 0 ? '<p class="am-note">Você ainda não está entre os 50 primeiros.</p>' : '');
   }
   return '<div class="am-chathead"><button type="button" class="ghost sm" data-am="back">‹ Amigos</button><b>🏆 Ranking global</b></div><p class="am-note">Todas as contas do jogo, não só os seus amigos.</p><div class="am-row am-rktabs">' + tabs + '</div>'
-    + '<p class="am-note">' + (RK.tab === 'nivel' ? 'Quem tem mais XP no online.' : 'Ordenado pelo saldo (vitórias − derrotas) ' + (RK.tab === 'semana' ? 'desta semana (zera na segunda).' : 'de todos os tempos.')) + '</p>' + b;
+    + '<p class="am-note">' + (RK.tab === 'pontos' ? 'Todo mundo começa com 1000. Vencer dá pontos e perder tira: ganhar de quem tem mais pontos vale mais, e perder para quem tem mais pontos tira menos.' : RK.tab === 'nivel' ? 'Quem tem mais XP no online.' : 'Ordenado pelo saldo (vitórias − derrotas) ' + (RK.tab === 'semana' ? 'desta semana (zera na segunda).' : 'de todos os tempos.')) + '</p>' + b;
 }
 
 function render() {
