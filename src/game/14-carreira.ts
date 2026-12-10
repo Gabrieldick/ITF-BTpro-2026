@@ -1479,6 +1479,14 @@ function crEnterNation(opt) {
   teams.unshift({ a: 'crme', b: opt.mate, me: true, label: lbl(cu.myKey), pais: kind === 'selEst' ? 'BRA' : cu.myKey });
   teams.sort((x, y) => crTeamOvr(y) - crTeamOvr(x));
   const me = teams.findIndex(t => t.me), seedOrder = sp.draw === 16 ? SEED16 : SEED8;
+  if (kind !== 'selEst' && teams.length >= 8) { // seleções: fase de grupos (2 grupos de 4, todos contra todos) e depois semifinal e final
+    const nT = teams.length >= 16 ? 16 : 8; teams = teams.slice(0, nT);
+    const me2 = teams.findIndex(t => t.me), G = nT === 16 ? [[0, 7, 8, 15], [1, 6, 9, 14], [2, 5, 10, 13], [3, 4, 11, 12]] : [[0, 3, 4, 7], [1, 2, 5, 6]], md = [[[0, 1], [2, 3]], [[0, 2], [1, 3]], [[0, 3], [1, 2]]];
+    $s.CR.tour = { tier: sp.tier, special: kind, mate: opt.mate, name: opt.name, teams, me: me2, star: null, round: 0, alive: true, champion: null, done: false, beaten: [], log: [],
+      gs: { groups: G, tab: {} }, rounds: md.map(d => G.flatMap(g => d.map(([i, j]) => ({ a: g[i], b: g[j], w: null, score: '' })))) };
+    $s.CR.lastMsg = 'Convocado! Você joga o ' + sp.nome + ' ao lado de ' + nameOf(crChar(opt.mate)) + ': fase de grupos, os dois melhores de cada grupo seguem no mata-mata.'; crTourDays(); saveCareer();
+    return true;
+  }
   $s.CR.tour = { tier: sp.tier, special: kind, mate: opt.mate, name: opt.name, teams, me, star: null, round: 0, alive: true, champion: null, done: false, beaten: [], log: [],
     rounds: [seedOrder.map(([a, b]) => ({ a: a < teams.length ? a : -1, b: b < teams.length ? b : -1, w: null, score: '' }))] };
   $s.CR.tour.rounds[0].forEach(m => { if (m.w === null && (m.a < 0 || m.b < 0)) { m.w = m.a < 0 ? m.b : m.a; m.score = 'passa direto'; } });
@@ -1486,10 +1494,10 @@ function crEnterNation(opt) {
   $s.CR.lastMsg = 'Convocado! Você joga o ' + sp.nome + ' ao lado de ' + nameOf(crChar(opt.mate)) + '.'; crTourDays(); saveCareer();
   return true;
 }
-const crRoundNames = n => n === 4 ? ['Oitavas', 'Quartas', 'Semifinal', 'Final'] : ['Quartas', 'Semifinal', 'Final'];
+const crRoundNames = n => n >= 5 ? ['Grupos · 1ª rodada', 'Grupos · 2ª rodada', 'Grupos · 3ª rodada'].concat(n === 6 ? ['Quartas', 'Semifinal', 'Final'] : ['Semifinal', 'Final']) : n === 4 ? ['Oitavas', 'Quartas', 'Semifinal', 'Final'] : ['Quartas', 'Semifinal', 'Final'];
 // rodadas pela chave que foi montada de verdade (o Estadual de nível BT50+ monta 16 duplas, mas a regra dele dizia 8:
 // o torneio parava depois das semis sem final nem campeão)
-const crNRounds = () => { const t = $s.CR.tour, n0 = t && t.rounds && t.rounds[0] ? t.rounds[0].length : crTourT(t).draw / 2; return n0 >= 8 ? 4 : 3; };
+const crNRounds = () => { const t = $s.CR.tour; if (t && t.gs) return t.gs.groups.length === 4 ? 6 : 5; const n0 = t && t.rounds && t.rounds[0] ? t.rounds[0].length : crTourT(t).draw / 2; return n0 >= 8 ? 4 : 3; };
 // faixa de baixo do placar: "BT400 RAVENNA – FINAL"
 function crBoardTitle() { const t = $s.CR && $s.CR.tour; if (!t) return ''; const rn = crRoundNames(crNRounds())[t.round] || ''; return (t.name + (rn ? ' – ' + rn : '')).toUpperCase(); }
 // semifinal ou final (jogos com árbitro de cadeira nos torneios grandes)
@@ -1565,7 +1573,7 @@ function crAfterMyMatch(won) {
     if (won && wasRival) { const bon = Math.round(crTourT(t).prize[0] * .1 / 10) * 10; $s.CR.money += bon; $s.CR.pe += 1; crAddFama(2); t.log.push('Clássico vencido contra rivais: +' + money(bon) + ', +1 PE, +2 fama'); }
     else if (!wasRival && crRivalOf(opp)) { /* a rivalidade por jogador já avisa */ } }
   if (won) { [opp.a, opp.b].filter(Boolean).forEach(id => { $s.CR.beat[id] = ($s.CR.beat[id] || 0) + 1; t.beaten.push(id); }); }
-  else t.alive = false;
+  else if (!(t.gs && t.round < 3)) t.alive = false; // na fase de grupos uma derrota ainda não elimina
   const SS = t.lastSimStats; t.lastSimStats = null;
   if (SS && t.lastRating) t.log.push('Sua atuação: ' + SS.winners + ' pontos vencedores (' + SS.sm + ' smashes, ' + SS.cu + ' curtas, ' + SS.vo + ' voleios, ' + SS.lo + ' lobs), ' + SS.defs + ' defesas boas, ' + SS.errors + ' erros');
   t.log.push((won ? 'Vitória' : 'Derrota') + ' ' + mm.score + ' contra ' + crTeamName(opp) + (t.lastRating ? ' · nota ' + t.lastRating.r.toFixed(1).replace('.', ',') + (rb > 0 ? ' (+' + String(rb).replace('.', ',') + ' PE pela nota)' : '') + (t.lastRating.g > .005 ? ' · potencial +' + t.lastRating.g.toFixed(2).replace('.', ',') : '') : ''));
@@ -1578,8 +1586,24 @@ function crAfterMyMatch(won) {
   else if (t.day === 1 && t.round >= crDay1Rounds(t)) { t.day = 2; t.night = true; $s.CR.day = 7; $s.CR.energy = Math.min(100, $s.CR.energy + 12); crWlog(6, 'Torneio'); }
   saveCareer();
 }
+// fase de grupos: tabela (vitórias, saldo de games) e quem passa
+function crGsTable(t, g) {
+  const tab = g.map(i => ({ i, v: 0, j: 0, sg: 0 }));
+  t.rounds.slice(0, 3).forEach(rd => rd.forEach(m => { if (m.w === null || !g.includes(m.a)) return; const sc = String(m.score).match(/(\d+)\D+(\d+)/), A = tab.find(x => x.i === m.a), B = tab.find(x => x.i === m.b);
+    A.j++; B.j++; const W = m.w === m.a ? A : B, L = W === A ? B : A; W.v++; if (sc) { const d = Math.abs(+sc[1] - +sc[2]); W.sg += d; L.sg -= d; } }));
+  return tab.sort((x, y) => y.v - x.v || y.sg - x.sg || crTeamOvr(t.teams[y.i]) - crTeamOvr(t.teams[x.i]));
+}
 function crAdvance() {
   const t = $s.CR.tour, cur = t.rounds[t.round];
+  if (t.gs && t.round < 3) {
+    cur.forEach(m => { if (m.w === null) crSimOne(m, false); });
+    if (t.round < 2) { t.round++; return; }
+    const T = t.gs.groups.map(g => crGsTable(t, g)), M = (x, y) => ({ a: x.i, b: y.i, w: null, score: '' });
+    t.rounds.push(T.length === 4 ? [M(T[0][0], T[1][1]), M(T[2][0], T[3][1]), M(T[1][0], T[0][1]), M(T[3][0], T[2][1])] : [M(T[0][0], T[1][1]), M(T[1][0], T[0][1])]); t.round++;
+    if (t.alive && !T.some(tb => tb[0].i === t.me || tb[1].i === t.me)) { t.alive = false; t.log.push('Eliminados na fase de grupos.'); }
+    else if (t.alive) t.log.push(T.length === 4 ? 'Classificados para as quartas!' : 'Classificados para a semifinal!');
+    return;
+  }
   cur.forEach(m => { if (m.w === null && (m.a < 0 || m.b < 0)) { m.w = m.a < 0 ? m.b : m.a; m.score = m.w < 0 ? '' : 'passa direto'; } }); // vaga vazia: passa direto
   cur.forEach(m => { if (m.w === null) crSimOne(m, false); });
   if (cur.length === 1) { t.champion = cur[0].w; t.round = crNRounds(); return; }
@@ -1692,7 +1716,7 @@ function crFinishTour() {
   const t = $s.CR.tour, T = crTourT(t), nR = crNRounds(), nation = (t.special && t.special !== 'estadual') || t.singles || t.mx, mode = t.singles ? 's' : t.mx ? 'x' : null;
   // fase em que caiu: 0 campeão, 1 vice, 2 semi, 3 quartas, 4 oitavas
   let place = 0;
-  if (t.champion !== t.me) { const lostAt = t.rounds.findIndex(rd => rd.some(m => (m.a === t.me || m.b === t.me) && m.w !== null && m.w !== t.me)); place = nR - lostAt; }
+  if (t.champion !== t.me) { const lostAt = t.rounds.findIndex((rd, r) => (!t.gs || r >= 3) && rd.some(m => (m.a === t.me || m.b === t.me) && m.w !== null && m.w !== t.me)); place = lostAt < 0 ? nR - 2 : nR - lostAt; } // (grupos: quem não passou fica como "quartas")
   // títulos e finais rendem bem mais evolução (bônus cresce com o nível do torneio)
   const xpBonus = place === 0 ? 2 + t.tier * 1.8 : place === 1 ? .8 + t.tier * .7 : 0;
   // amadores rendem menos evolução no fim do torneio (atributo ainda é barato nesse nível)
@@ -2406,7 +2430,7 @@ function crResolveEvent(i) {
 }
 
 export { CARS, crCarOwned, crCarCur, crCarBuy, crTrainGain, crBagCur, BAG_TYPES, HOME_WALLS, HOME_FLOORS, HOME_ITEMS, crHome, crHomeHas, crHomeWhy, crHomeBuy, crIsSemiOrFinal, crIsCentral, crTourDay, BAGS, crBagBuy, crBagCols, crBagPrice, crBagOk };
-export { crAddFama, crMood, crChemAdd, crMaybeSponsor, crNews };
+export { crGsTable, crAddFama, crMood, crChemAdd, crMaybeSponsor, crNews };
 export { crRankingMode, crRankMode, crModePts, MODE_PAY };
 export { crAllPts, crCatRanking, crSigLv, crSigPts, crSigUp, SIG_LV_PTS, SIG_LV_COST, tieRank, crResLabel, crOverload, SIG_PTS, SIG_MAX, SIG_ATTRS, crSigB, crSigSet, crSigLook, crSigReady, MASTER, rkBrand, crMasterCap, crMasterFree, crRacketOk, crMaybeMaster, crMasterSign, crMasterTake, crMasterEnd, crPotProg, crPotBarHTML, crAgeOf, crPairs, crPairBoard, crPeMax, clCareerChars, crSnapBase, ACH, crAchCheck, crTitlesN, crH2HP, crRivalP, crNemesis, crRivalsIn, crChem, crChemLv, CHEM_NOME, sbRest, clToken, SB_URL, SB_KEY, clRecover, clNewPassword, clFromLink, CL, clSignUp, clSignIn, clSignOut, clList, clPull, clRemove, clSyncAll, clFlush, clTime, clLocalTime, crGate, crBandTarget, crNatural, crEquipB, crSkipByes, crAutoDays, crSimTour, crStateSquad, crCatN, crMinCat, crCatPts, CAT_NAMES, crCharFromSave, crSlotChar, crCharFromJSON, crStartTarget, crPresetAttrs, crFormWord, crEnergyMod, crCanUp, flushSaves, DAY_NAMES, DAY_FULL, crDate, crDateTxt, crSeasonCal, crUpcoming, crNextDay, crRestUntil, crAvgRating, npcPts, RANK_BEST, crDay1Rounds, crWlog, STATE_INFO, crStateRanking, crDrillReward, crH2H, crRivalOf, STATES, crTourT, crUf, crTravel, LIFE, crLife, crLifeBuy, crGoalOptions, crPickGoal, crGoalDone, crMoodWord, crMoodBonus, crPartnerAct, crIsFinal, crFamaTarget, INVEST, crInv, crInvBuy, crInvWeek, crBoardTitle, HAIRS, SEASON_WEEKS, SKINS, TIERS, careerMatchEnded, crCap, crChar, crCharOvr, crCoach, crCreate, crEnter, crGearBonus, crHire, crLessonIncome, crMaxTier, crMeOvr, crMigrate, crMyMatch, crNRounds, crNextWeek, crPlayMatch, crPlaySim, crPts, crRank, crRanking, crResolveEvent, crRest, crRoundNames, crSetPartner, crSyncChars, crTeamName, crTeamOvr, crTierUnlocked, crTrain, crUpCost, crUpgrade, crWeekOptions, crWillPartner, crWorld, crXpMul, saveCareer, crSlots, crLoadSlot, crCloseSlot, crDeleteSlot, crExportData, crImportData, crRepoSaves, crImportUrl, SAVE_REPO, SAVE_DIR, crSaveErr };
 // gancho de depuração (testes no navegador), como o window.__pdo do jogo

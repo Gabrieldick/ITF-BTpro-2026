@@ -1498,3 +1498,14 @@ body.hub-page .mus-box { left: 12px; bottom: 44px; max-width: 226px; } /* no pé
 .chal-btn kbd { background: #ffd166; color: #222; border-radius: 4px; padding: 0 5px; margin-left: 6px; font-size: 12px; }
 .chal-btn small { font-weight: 400; opacity: .8; font-size: 11px; }
 @keyframes chalPulse { 50% { box-shadow: 0 0 0 6px rgba(255,209,102,.25); } }
+
+/* copa das nações: fase de grupos */
+.gs-wrap { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-bottom: 12px; }
+.gs-tab { background: rgba(255,255,255,.05); border-radius: 10px; padding: 8px 10px; }
+.gs-tab h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .06em; }
+.gs-row { display: grid; grid-template-columns: 1fr 28px 28px 36px; gap: 4px; padding: 4px 2px; font-size: 13px; border-top: 1px solid rgba(255,255,255,.06); align-items: center; }
+.gs-row span:not(:first-child) { text-align: center; }
+.gs-row.gs-h { opacity: .6; font-size: 11px; border-top: 0; }
+.gs-row.q span:first-child { color: #7ee2a8; }
+.gs-row.me { background: rgba(255,209,102,.12); border-radius: 6px; }
+.gs-row svg { width: 16px; height: 11px; vertical-align: -1px; }
