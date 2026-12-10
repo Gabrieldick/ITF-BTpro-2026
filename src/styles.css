@@ -1567,3 +1567,14 @@ body.hero-menu #menu[data-step="home"] .tiles { align-items: stretch; } body.her
 .lv-tip b { font: 800 15px var(--f-ui); letter-spacing: .03em; }
 .lv-tip p { margin: 0; font: 14px/1.4 var(--f-ui-body); opacity: .92; }
 .lv-tip div { display: flex; gap: 8px; }
+
+/* conta: abas Entrar / Criar conta */
+.cl-auth { display: grid; gap: 10px; }
+.cl-tabs { display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px; border-radius: 8px; background: rgba(255,255,255,.06); }
+.cl-tabs button { all: unset; cursor: pointer; text-align: center; padding: 9px 8px; border-radius: 6px; font: 800 13px var(--f-ui); letter-spacing: .04em; text-transform: uppercase; color: var(--ui-sub, #9fb3d9); }
+.cl-tabs button.on { background: linear-gradient(135deg, #1e8bff, var(--ui-acc, #2bb5ff)); color: #fff; }
+.cl-tabs button:focus-visible { outline: 2px solid var(--ui-acc, #2bb5ff); }
+.cl-auth .cr-login { display: grid; gap: 8px; }
+.cl-auth .cr-login label { display: grid; gap: 4px; font: 700 12px var(--f-ui); letter-spacing: .06em; text-transform: uppercase; color: var(--ui-sub, #9fb3d9); }
+.cl-auth a { color: var(--ui-acc, #2bb5ff); font-weight: 700; }
+.cl-hint { font-size: 13px; opacity: .8; }

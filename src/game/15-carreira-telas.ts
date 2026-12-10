@@ -1064,22 +1064,33 @@ function renderCloud() {
   if (!CL.sess) {
     // redesenha com mensagem nova (erro, "Entrando…"): mantém o e-mail e a senha digitados e o foco
     const keepE = $('clEmail') ? $('clEmail').value : '', keepP = $('clPw') ? $('clPw').value : '', keepF = document.activeElement && document.activeElement.id;
-    box.innerHTML = '<div class="cr-cloud-in"><b>Entrar ou criar conta</b><span>Com uma conta, as carreiras vão para a nuvem sozinhas e abrem em qualquer aparelho.</span>'
-      + '<div class="cr-login"><input id="clEmail" class="cr-sel" type="email" placeholder="e-mail" autocomplete="email"><input id="clPw" class="cr-sel" type="password" placeholder="senha (mín. 6)" autocomplete="current-password"></div>'
-      + '<div class="cta-row"><button class="cta sm" id="clIn" type="button">Entrar</button><button class="ghost sm" id="clUp" type="button">Criar conta</button><button class="ghost sm" id="clForgot" type="button">Esqueci a senha</button></div>'
+    const up = CL.mode === 'up', keepP2 = $('clPw2') ? $('clPw2').value : '';
+    box.innerHTML = '<div class="cr-cloud-in cl-auth">'
+      + '<div class="cl-tabs" role="tablist"><button type="button" role="tab" class="' + (up ? '' : 'on') + '" data-cl-mode="in">Já tenho conta</button><button type="button" role="tab" class="' + (up ? 'on' : '') + '" data-cl-mode="up">✨ Criar conta nova</button></div>'
+      + (up ? '<b>Criar uma conta grátis</b><span>Só precisa de um e-mail e uma senha. Com a conta, as carreiras vão para a nuvem sozinhas, abrem em qualquer aparelho, e você ganha amigos, chat, nível e ranking no online.</span>'
+            : '<b>Entrar na sua conta</b><span>Ainda não tem conta? Toque em <a href="#" data-cl-mode="up">Criar conta nova</a>: é grátis e leva um minuto.</span>')
+      + '<div class="cr-login"><label>E-mail<input id="clEmail" class="cr-sel" type="email" placeholder="seu@email.com" autocomplete="email"></label>'
+      + '<label>' + (up ? 'Crie uma senha (mínimo 6 caracteres)' : 'Senha') + '<input id="clPw" class="cr-sel" type="password" placeholder="' + (up ? 'mínimo 6 caracteres' : 'sua senha') + '" autocomplete="' + (up ? 'new-password' : 'current-password') + '"></label>'
+      + (up ? '<label>Repita a senha<input id="clPw2" class="cr-sel" type="password" placeholder="a mesma senha" autocomplete="new-password"></label>' : '') + '</div>'
+      + (up ? '<div class="cta-row"><button class="cta" id="clUp" type="button">Criar minha conta</button></div><span class="cl-hint">Depois de criar, chega um e-mail de confirmação: clique no link e volte aqui para entrar (veja também o spam).</span>'
+            : '<div class="cta-row"><button class="cta" id="clIn" type="button">Entrar</button><button class="ghost sm" id="clForgot" type="button">Esqueci a senha</button></div>')
       + (CL.msg ? note(CL.msg) : '') + '</div>';
     if (list) list.innerHTML = note('Entre na sua conta (aba Conta) para ver e baixar as carreiras salvas na nuvem.');
-    $('clEmail').value = keepE; $('clPw').value = keepP; if (keepF === 'clEmail' || keepF === 'clPw') $(keepF).focus();
-    [$('clEmail'), $('clPw')].forEach(i => i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); go(clSignIn); } })); // Enter entra
-    const go = async (fn, up) => {
+    $('clEmail').value = keepE; $('clPw').value = keepP; if ($('clPw2')) $('clPw2').value = keepP2; if (['clEmail', 'clPw', 'clPw2'].includes(keepF) && $(keepF)) $(keepF).focus();
+    box.querySelectorAll('[data-cl-mode]').forEach(t => t.addEventListener('click', e => { e.preventDefault(); const m = t.dataset.clMode; if ((m === 'up') !== up) { CL.mode = m; CL.msg = ''; renderCloud(); } }));
+    const go = async (fn, isUp) => {
       const em = $('clEmail').value.trim(), pw = $('clPw').value;
-      if (!em || pw.length < 6) { CL.msg = 'Preencha o e-mail e uma senha de pelo menos 6 caracteres.'; renderCloud(); return; }
-      if (clBusy) return; clBusy = true; CL.msg = up ? 'Criando a conta…' : 'Entrando…'; renderCloud();
-      try { const r = await fn(em, pw); CL.msg = r === 'confirm' ? 'Conta criada! Confirme o e-mail pelo link enviado e depois clique em Entrar.' : 'Conectado. Suas carreiras deste navegador já estão na nuvem.'; if (r !== 'confirm') { crEntry = 'load'; } }
-      catch (e) { CL.msg = e.message; }
+      if (!em || !/^\S+@\S+\.\S+$/.test(em)) { CL.msg = 'Digite um e-mail válido.'; renderCloud(); return; }
+      if (pw.length < 6) { CL.msg = 'A senha precisa ter pelo menos 6 caracteres.'; renderCloud(); return; }
+      if (isUp && $('clPw2') && $('clPw2').value !== pw) { CL.msg = 'As duas senhas não são iguais.'; renderCloud(); return; }
+      if (clBusy) return; clBusy = true; CL.msg = isUp ? 'Criando a conta…' : 'Entrando…'; renderCloud();
+      try { const r = await fn(em, pw); CL.msg = r === 'confirm' ? '✅ Conta criada! Abra o e-mail que enviamos para ' + em + ', clique no link de confirmação e depois entre aqui com a sua senha.' : 'Conectado. Suas carreiras deste navegador já estão na nuvem.'; if (r === 'confirm') CL.mode = 'in'; else crEntry = 'load'; }
+      catch (e) { CL.msg = /already|registered|exists/i.test(e.message || '') ? 'Esse e-mail já tem conta. Use "Já tenho conta" para entrar (ou "Esqueci a senha").' : /invalid login|credentials|errad|incorret/i.test(e.message || '') ? 'E-mail ou senha incorretos. Ainda não tem conta? Use "Criar conta nova".' : e.message; }
       clBusy = false; renderCareer(); clRefresh();
     };
-    $('clIn').addEventListener('click', () => go(clSignIn)); $('clUp').addEventListener('click', () => go(clSignUp, true));
+    [$('clEmail'), $('clPw'), $('clPw2')].forEach(i => i && i.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); up ? go(clSignUp, true) : go(clSignIn); } })); // Enter confirma
+    if (up) { $('clUp').addEventListener('click', () => go(clSignUp, true)); return; }
+    $('clIn').addEventListener('click', () => go(clSignIn));
     $('clForgot').addEventListener('click', async () => {
       const em = $('clEmail').value.trim(); if (!em) { CL.msg = 'Digite o seu e-mail e clique em "Esqueci a senha".'; renderCloud(); return; }
       try { await clRecover(em); CL.msg = 'Se houver uma conta com ' + em + ', chegou um e-mail com o link para criar uma nova senha (veja também o spam).'; }
@@ -1115,7 +1126,7 @@ function renderCloud() {
 // configurações vindas da conta (outro aparelho): atualiza o menu, a barra, os nomes e a câmera
 CL.onPrefs = () => { try { syncMenu(); applyMeterLook(); applyCam(); } catch (e) {} CL.msg = 'Configurações da sua conta aplicadas.'; if (CL.onChange) CL.onChange(); };
 // conta no menu principal: usa o mesmo quadro (move o elemento para a janela da conta e devolve ao fechar)
-const acctBtnTxt = () => { const b = $('btnAcct'); if (b) b.textContent = CL.sess ? '👤 ' + (CL.sess.email || 'Conta') : '👤 Conta'; };
+const acctBtnTxt = () => { const b = $('btnAcct'); if (b) b.textContent = CL.sess ? '👤 ' + (CL.sess.email || 'Conta') : '👤 Entrar / criar conta'; };
 $('btnAcct').addEventListener('click', () => { $('acctSlot').appendChild($('crCloud')); renderCloud(); $('acctOv').hidden = false; });
 $('acctClose').addEventListener('click', () => { $('acctOv').hidden = true; $('crAccount').appendChild($('crCloud')); acctBtnTxt(); });
 // login automático: a sessão fica guardada neste navegador; ao abrir o jogo ela é renovada e as carreiras/configurações sincronizam

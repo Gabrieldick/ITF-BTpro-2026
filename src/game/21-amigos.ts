@@ -296,7 +296,7 @@ function render() {
   const box = $('amBody'); if (!box || !AM.open) return;
   let h = '';
   if (!CL.sess) {
-    h = '<p class="am-note">Entre na sua conta para ter amigos, conversar e mandar convites para a sua sala.</p><button type="button" class="cta" data-am="acct">Entrar na conta</button>';
+    h = '<p class="am-note">Entre na sua conta para ter amigos, conversar e mandar convites para a sua sala.</p><div class="cta-row"><button type="button" class="cta" data-am="acct">Entrar</button><button type="button" class="ghost" data-am="acctup">✨ Criar conta grátis</button></div>';
   } else if (AM.err && !AM.setup) {
     h = '<p class="am-note">' + esc(AM.err) + '</p><button type="button" class="ghost sm" data-am="retry">Tentar de novo</button>';
   } else if (!AM.nameLoaded) {
@@ -385,7 +385,7 @@ function closePanel() { AM.open = false; $('amPanel').hidden = true; }
     const a = t.dataset.am, id = t.dataset.id;
     if (e.target.closest('.am-act') && a === 'chat') return;
     AM.note = '';
-    if (a === 'acct') { closePanel(); $('btnAcct').click(); }
+    if (a === 'acct' || a === 'acctup') { closePanel(); CL.mode = a === 'acctup' ? 'up' : 'in'; CL.msg = ''; $('btnAcct').click(); }
     else if (a === 'retry') loadAll();
     else if (a === 'name') saveName($('amName').value);
     else if (a === 'editname') { AM.editName = true; render(); }
