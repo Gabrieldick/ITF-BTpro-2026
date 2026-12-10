@@ -1539,3 +1539,23 @@ body.lv-photo #livreHud, body.lv-photo #livreMap, body.lv-photo .mus-box, body.l
 .am-rkr small { color: var(--ui-sub); }
 .am-rkr b { text-align: right; font: 700 14px var(--f-ui); }
 .am-rkr.me { outline: 2px solid var(--accent, #ffd166); }
+
+/* carregando o bairro */
+.lv-load { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(6, 14, 34, .82); }
+.lv-load[hidden] { display: none; }
+.lv-load > div { display: grid; gap: 10px; width: min(360px, 80vw); text-align: center; color: var(--ui-text, #fff); }
+.lv-load b { font: 700 20px var(--f-ui); letter-spacing: .06em; text-transform: uppercase; }
+.lv-load span { height: 8px; border-radius: 4px; background: rgba(255,255,255,.15); overflow: hidden; }
+.lv-load i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #2bb5ff, #9be15d); transition: width .15s; }
+.lv-load small { color: var(--ui-sub, #9fb3d9); font: 13px var(--f-ui-body); }
+/* início dentro do menu lateral: margens dos dois lados (os blocos não encostam na borda) */
+body.hub-page.hero-menu #menu[data-step="home"] .card.hub-card { margin: 0; padding: 24px clamp(24px, 4vw, 72px) 28px clamp(24px, 4vw, 72px); align-content: center; overflow-y: auto; }
+body.hub-page.hero-menu #menu[data-step="home"] .card.hub-card > * { max-width: 1120px; }
+@media (max-width: 900px) { body.hub-page.hero-menu #menu[data-step="home"] .card.hub-card { padding: 16px 14px 24px; align-content: start; } }
+body.hero-menu #menu[data-step="home"] .tiles { align-items: stretch; } body.hero-menu #menu[data-step="home"] .tile-main { align-self: stretch; }
+/* tela baixa: menu lateral mais compacto (os itens não ficam embaixo da caixa de música) */
+@media (max-height: 600px) and (min-width: 901px) {
+  .hub-nav { overflow-y: auto; padding-bottom: 96px; }
+  .hub-nav .crn-it { padding-top: 5px; padding-bottom: 5px; min-height: 0; }
+  .hub-nav .crn-brand { padding-top: 8px; padding-bottom: 6px; }
+}

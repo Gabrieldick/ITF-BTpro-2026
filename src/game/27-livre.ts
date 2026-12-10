@@ -1146,11 +1146,13 @@ function baseAcademy(g, sp) {
   spot(sp, 'ct', scx - 4, scz, 'Academia de base', 'Treinar com a garotada (físico e técnico)'); spot(sp, 'aulas', x0 + 28, z0 + 21.5, 'Dar aulas na base', 'Renda extra'); spot(sp, 'ctJogo', x0 + 50, z0 + 21.5, 'Jogo-treino', 'Escolha dupla e adversários');
   LV.plazas.push({ id: 'base', name: 'Academia de Base', x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: W, d: D, kind: 'base' });
 }
-function cityFill(g, sp) {
+function* cityFill(g, sp) { // (gerador: o carregamento progressivo pausa no meio)
   const R = mulberry(($s.CR.seed || 4) * 41 + 13), occ = [], bb = new THREE.Box3();
   g.updateMatrixWorld(true);
-  g.traverse(o => { if (!o.isMesh || o.parent === sp) return; bb.setFromObject(o, true); if (bb.isEmpty()) return; const h = bb.max.y - Math.max(0, bb.min.y), w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z;
-    if (h < .35 || (w > 120 && d > 120)) return; occ.push([bb.min.x - H0.x, bb.min.z - H0.z, bb.max.x - H0.x, bb.max.z - H0.z]); });
+  const MS = []; g.traverse(o => { if (o.isMesh && o.parent !== sp) MS.push(o); });
+  for (let mi = 0; mi < MS.length; mi++) { const o = MS[mi]; if (mi % 400 === 399) yield; bb.setFromObject(o, true); if (bb.isEmpty()) continue; const h = bb.max.y - Math.max(0, bb.min.y), w = bb.max.x - bb.min.x, d = bb.max.z - bb.min.z;
+    if (h < .35 || (w > 120 && d > 120)) continue; occ.push([bb.min.x - H0.x, bb.min.z - H0.z, bb.max.x - H0.x, bb.max.z - H0.z]); }
+  yield;
   LV.boxes.forEach(b => occ.push(b.slice())); (LV.plazas || []).forEach(q => occ.push([q.x - q.w / 2 - 3, q.z - q.d / 2 - 3, q.x + q.w / 2 + 3, q.z + q.d / 2 + 3]));
   LV.spots.forEach(q => occ.push([q.x - 5, q.z - 5, q.x + 5, q.z + 5])); if (LV.homeLot) occ.push(LV.homeLot.map((v, i) => v + (i < 2 ? -3 : 3))); if (LV.academy) occ.push(LV.academy.map((v, i) => v + (i < 2 ? -3 : 3)));
   occ.push([22, 75, 62, 105], [46, 152, 70, 172], [155, 147, 209, 173], [32, 28, 82, 48]); // gramado, lagoinha, mercado, quadras de casa
@@ -1167,9 +1169,9 @@ function cityFill(g, sp) {
   const ROADS = [24, 64, 124, 192, 246], cols = ['#f1e3c6', '#e8c9a0', '#cfe0e8', '#f6d6d6', '#dfe8cf', '#f3efe6', '#e9d8f0', '#fbe7b5', '#d9cbb5'], roofs = ['#b5523b', '#8a4a32', '#5d4037', '#7a7f87', '#a0522d'];
   let LOT_SIDE = 0, LOT_I = 0; LV.lots = []; let si = Math.floor(R() * FILL_SHOPS.length);
   for (let i = 0; i < 4; i++) { const zA = ROADS[i] + 6.5, zB = ROADS[i + 1] - (i === 3 ? 2 : 6.5);
-    for (const side of [0, 1]) { LOT_SIDE = side; LOT_I = i; // uma fileira de frente para cada rua do quarteirão
+    yield; for (const side of [0, 1]) { LOT_SIDE = side; LOT_I = i; // uma fileira de frente para cada rua do quarteirão
       if (zB - zA < 14 && side) continue; const face = side ? 1 : -1, dep = Math.min(26, (zB - zA) / (side ? 2 : 1) - .5); let bd = 0;
-      for (let x = -258; x < 480; ) { const w = 9 + Math.floor(R() * 5), z0 = side ? zB - dep : zA, z1 = side ? zB : zA + dep, cx = x + w / 2;
+      for (let x = -258, ny = 0; x < 480; ) { if (++ny % 14 === 0) yield; const w = 9 + Math.floor(R() * 5), z0 = side ? zB - dep : zA, z1 = side ? zB : zA + dep, cx = x + w / 2;
         if (!free(x - .8, z0 - .8, x + w + .8, z1 + .8)) { const d2 = Math.min(dep, 11.5), za2 = side ? zB - d2 : zA, zb2 = side ? zB : zA + d2; // terreno raso, se o fundo não estiver livre
           if (dep > 12 && free(x - .8, za2 - .8, x + w + .8, zb2 + .8)) { lot(x, w, za2, zb2, d2); x += w + 1.2; } else x += 3; continue; }
         lot(x, w, z0, z1, dep); x += w + 1.2; } } }
@@ -1211,12 +1213,27 @@ function cityWide(g, sp) {
   for (let i = 0; i < 16; i++) { const z = [19.2, 28.8, 59.2, 68.8][i % 4], left = i < 8, x0 = left ? -250 + R() * 190 : 300 + R() * 180, o = dyn2(sp, fan(new THREE.Group(), x0, z, 0, 1500 + i, false)); LV.npcs.push({ kind: 'walk', o, x: x0, z, v: (i % 2 ? 1 : -1) * (.9 + R() * .5), x0: left ? -255 : 298, x1: left ? -60 : 480 }); }
   PLACES2.forEach(pl => placeBuild(g, sp, pl, R));
 }
-function build() {
-  const lvl = crInv('moradia'), key = Object.keys($s.CR.cosm || {}).join() + ['quadra', 'ct', 'moradia', 'gastro', 'esports', 'midia', 'saude', 'jato', 'eventos'].map(crInv).join('') + ['carro', 'casa', 'crio', 'nutri', 'social', 'skate', 'bike', 'cachorro', 'gato', 'trofeus'].map(k => crLife(k) ? 1 : 0).join('') + '|' + Object.values($s.CR.titles || {}).reduce((a, b) => a + b, 0) + '|' + JSON.stringify($s.CR.home || {}) + '|' + (($s.CR.tour && !$s.CR.tour.pending && !$s.CR.tour.done) ? $s.CR.tour.name + $s.CR.tour.round + $s.CR.tour.day + (crMyMatch() ? 1 : 0) : '');
+function buildKey() { return Object.keys($s.CR.cosm || {}).join() + ['quadra', 'ct', 'moradia', 'gastro', 'esports', 'midia', 'saude', 'jato', 'eventos'].map(crInv).join('') + ['carro', 'casa', 'crio', 'nutri', 'social', 'skate', 'bike', 'cachorro', 'gato', 'trofeus'].map(k => crLife(k) ? 1 : 0).join('') + '|' + Object.values($s.CR.titles || {}).reduce((a, b) => a + b, 0) + '|' + JSON.stringify($s.CR.home || {}) + '|' + (($s.CR.tour && !$s.CR.tour.pending && !$s.CR.tour.done) ? $s.CR.tour.name + $s.CR.tour.round + $s.CR.tour.day + (crMyMatch() ? 1 : 0) : ''); }
+// carregamento progressivo: o bairro é montado em etapas (gerador); build() termina de uma vez, buildAsync() espalha pelos quadros
+let BG = null, BG_N = 0;
+let BG_STEPS = 150; // (quantas pausas a última montagem teve: só para a barra)
+function build() { if (BG) { while (!BG.next().done); BG = null; return; } const it = buildGen(); while (!it.next().done); }
+function buildAsync(prog, budget = 12) { // budget: ms de montagem por quadro (com a tela de carregamento pode ser mais)
+  return new Promise(res => {
+    if (!BG) { BG = buildGen(); BG_N = 0; }
+    const step = () => { if (!BG) { res(); return; } const t0 = performance.now(); let r;
+      try { do { r = BG.next(); BG_N++; } while (!r.done && performance.now() - t0 < budget); } catch (e) { console.error('bairro:', e); r = { done: true }; } // (um erro na montagem não deixa a tela de carregamento presa)
+      if (prog) prog(Math.min(1, BG_N / BG_STEPS));
+      if (r.done) { BG = null; BG_STEPS = Math.max(20, BG_N); if (!LV.on && LV.group) LV.group.visible = false; res(); } else setTimeout(step, 0); };
+    step();
+  });
+}
+function* buildGen() {
+  const lvl = crInv('moradia'), key = buildKey();
   if (LV.group && LV.built === key) return;
   if (LV.group) { scene.remove(LV.group); LV.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
   LV.built = key; LV.garageGate = null; LV.homeLot = null; LV.academy = null; LV.acadRoof = null; LV.doors = []; LV.spots = []; LV.boxes = []; LV.gnd = []; LV.roadR = []; LV.xRoads = []; LV.noSpawn = []; LV.npcs = []; LV.pool = null;
-  const g = new THREE.Group(); g.position.copy(H0); LV.group = g; scene.add(g);
+  const g = new THREE.Group(); g.position.copy(H0); g.visible = !!LV.on; LV.group = g; scene.add(g);
   const sp = new THREE.Group(); g.add(sp); sp.userData.dyn = true; // pontos de interação (fora da junção)
   const S2 = (id, x, z, t, s, r) => spot(sp, id, x, z, t, s, r);
   const court = crInv('quadra') >= 1 || lvl >= 3, lights = crInv('quadra') >= 2 || lvl >= 3;
@@ -1225,7 +1242,7 @@ function build() {
   // horizonte: areia e terreno até longe (sem emenda com o cenário da quadra), a rua principal segue até sumir, morros ao fundo
   box(g, 2400, .2, 896, 100, -.085, 362, '#dccb9f', { noShadow: true }); // (acima do nível do mar da cena: senão a água aparecia por cima do terreno longe da praia) box(g, 2400, .06, 8, 100, .02, 24, '#3a3f47', { noShadow: true }); box(g, 2400, .06, 8, 100, .015, 64, '#3a3f47', { noShadow: true });
   for (let i = 0; i < 9; i++) { const h = new THREE.Mesh(new THREE.ConeGeometry(70 + (i % 3) * 25, 40 + (i % 4) * 14, 7), mat(['#6f9b6a', '#5e8a5c', '#7aa673'][i % 3])); h.position.set(-600 + i * 170, 10, 420 + (i % 2) * 60); g.add(h); }
-  solid(-60, -97, 290, -96); // dá para entrar no mar (até onde dá pé)
+  yield; solid(-60, -97, 290, -96); // dá para entrar no mar (até onde dá pé)
   // beira do mar (o mar é o da cena, o mesmo da quadra: some a emenda com o local do torneio)
   const HM = crHome(), hv = id => crHomeHas(id) && !(HM.hide || {})[id], ext = (crHomeHas('terreno1') ? 16 : 0) + (crHomeHas('terreno2') ? 24 : 0); // (terreno ampliado: cresce para a esquerda)
   const lotW = [16, 20, 26, 50][lvl], lotD = [13, 16, 20, 30][lvl];
@@ -1503,7 +1520,7 @@ function build() {
   S2('arenaTreino', ax - 7, az - 4, 'Treinar', 'Físico e técnico'); S2('arenaDesafio', ax + 7, az - 4, 'Desafio', 'Curta, defesa, smash…'); S2('aulas', ax, az + 5.5, 'Dar aulas', 'Renda extra'); S2('arenaJogo', ax, az - 6, 'Jogo-treino', crInv('eventos') >= 1 ? 'Na sua arena, de graça' : 'Alugar a quadra e chamar quem quiser');
   // limites do bairro
   solid(-262, -97, -261, 252); solid(484, -97, 485, 252); solid(-262, 251, 485, 252);
-  city(g, sp); city2(g, sp); city3(g, sp); cityExtras(g, sp); cityWide(g, sp); if (crInv('ct') >= 3) baseAcademy(g, sp); cityFill(g, sp);
+  yield; city(g, sp); yield; city2(g, sp); yield; city3(g, sp); yield; cityExtras(g, sp); yield; cityWide(g, sp); if (crInv('ct') >= 3) baseAcademy(g, sp); yield; yield* cityFill(g, sp); yield;
   // pet (o cachorro passeia com você; o gato fica por perto da casa)
   // pets: o cachorro passeia com você (ou fica, se você mandar); o gato fica pela casa, andando à toa
   LV.pets = []; ['cachorro', 'gato'].forEach((kind, i) => { if (!crLife(kind)) return; const o = dyn2(sp, petMesh(kind)), x = i ? -2 : 1.5, z = i ? -1 : 3; o.position.set(x, 0, z);
@@ -1515,7 +1532,7 @@ function build() {
     m.rotation.x = Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.userData.dyn = true; m.visible = false; g.add(m); LV.roofs.push({ m, y }); };
   if (LV.house) { const [hw2, hd2] = LV.house; roof(-hw2, -hd2, hw2, hd2, LV.houseH || 2.8); (LV.wing || []).forEach(r => roof(r.x0, r.z0, r.x1, r.z1, LV.houseH || 2.8)); }
   if (LV.acadRoof) { const [a, b, c, d, y] = LV.acadRoof; roof(a, b, c, d, y); }
-  gndIndex(); mergeStatic(g);
+  yield; gndIndex(); mergeStatic(g);
   refreshMarkers();
 }
 
@@ -1581,8 +1598,13 @@ const ACT = {
 };
 
 // ---------- entrar e sair ----------
-function enter() {
+function enter(after) {
   if (!$s.CR || LV.on) return;
+  if (LV.loading) { if (after) LV.loadAfter = after; return; }
+  // bairro ainda não montado (ou mudou): monta em etapas com barra de progresso, sem travar a tela
+  if (!LV.group || LV.built !== buildKey() || BG) { LV.loading = true; LV.loadAfter = after || null; const ov = loadOv(true);
+    buildAsync(f => { ov.querySelector('i').style.width = Math.round(f * 100) + '%'; ov.querySelector('small').textContent = LOAD_TXT[Math.min(LOAD_TXT.length - 1, Math.floor(f * LOAD_TXT.length))]; }, 45)
+      .then(() => { LV.loading = false; loadOv(false); const a = LV.loadAfter; LV.loadAfter = null; enter(a); }); return; }
   hubOff(); LV.spots.forEach(q => { q.ring.visible = true; });
   build();
   LV.on = true; LV.saved = { mode: S.mode, pos: human.pos.clone(), sea: SEA.visible }; SEA.visible = true; // o mar da cena é o da praia do bairro
@@ -1606,7 +1628,12 @@ function enter() {
     LV.msg('De volta ao bairro. WASD anda, Shift corre, E interage, Esc volta.'); }
   else if (slept && !tourOn) { const bd = LV.spots.find(q => q.id === 'cama'); if (bd) human.pos.copy(P(bd.x + .9, bd.z + .9)); LV.camPitch = 1.1; LV.zoom = 7; LV.msg('☀️ Bom dia! Um novo dia começou: você acordou em casa.'); }
   else { LV.msg('Bem-vindo em casa. WASD para andar, Shift corre, E interage, Esc volta.'); if (tourOn) goVenue(); } // torneio novo em andamento: começa no local do torneio
+  if (after) after();
 }
+const LOAD_TXT = ['Arrumando a casa…', 'Abrindo as ruas…', 'Chamando os vizinhos…', 'Montando as praças…', 'Acendendo os postes…', 'Estacionando os carros…', 'Quase lá…'];
+function loadOv(on) { let ov = document.getElementById('livreLoad');
+  if (!ov) { ov = document.createElement('div'); ov.id = 'livreLoad'; ov.className = 'lv-load'; ov.innerHTML = '<div><b>Indo para o bairro</b><span><i></i></span><small></small></div>'; document.body.appendChild(ov); }
+  ov.hidden = !on; if (on) { ov.querySelector('i').style.width = '0%'; ov.querySelector('small').textContent = LOAD_TXT[0]; } return ov; }
 function goVenue() { build(); LV.snap = true; human.pos.copy(P(VX, VZ + 34)); human.vel.set(0, 0, 0); human.feet = null; LV.yaw = 0; LV.camYaw = 0; LV.camPitch = .7; LV.zoom = 11; LV.where = '';
   LV.msg(LV.myCourt ? 'Você chegou ao ' + String($s.CR.tour.name).replace(/ · .*$/, '') + '. Sua partida (' + LV.myCourt.round + ') é na ' + LV.myCourt.name + ': siga a seta verde.' : 'Você chegou ao local do torneio.'); }
 function goHome() { LV.snap = true; human.pos.copy(P(0, 1.5)); human.vel.set(0, 0, 0); human.feet = null; LV.camYaw = 0; LV.camPitch = .9; LV.zoom = 9; LV.where = ''; LV.msg('De volta para casa.'); }
@@ -2101,6 +2128,8 @@ const HB = { on: false, saved: null, t: 0 };
 function hubOn() {
   if (!$s.CR || LV.on || PR.on || S.careerActive) return;
   if (!HB.on) {
+    // o fundo do menu é a sua casa: se o bairro ainda não está montado, monta em etapas (sem travar o menu) e liga depois
+    if (!LV.group || LV.built !== buildKey() || BG) { if (!HB.wait) { HB.wait = true; buildAsync(null, 30).then(() => { HB.wait = false; if (!document.getElementById('career').hidden) hubOn(); }); } return; }
     HB.saved = { mode: S.mode, pos: human.pos.clone(), pick: Object.assign({}, S.settings.pick), racket: S.settings.racket, sea: SEA.visible };
     build(); crSyncChars(); S.settings.pick = Object.assign({}, S.settings.pick, { me: 'crme' }); S.settings.racket = $s.CR.racket; assignCharacters(); applyRackets(); applyPlayerStyle();
     envHide(); SEA.visible = true;

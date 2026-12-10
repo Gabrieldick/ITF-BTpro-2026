@@ -66,7 +66,7 @@ function friendlyBack() {
   const won = S.matchWinner === 0, played = S.matchWinner === 0 || S.matchWinner === 1, mst = Object.assign({}, (S.pstats || [])[0] || {}), games = S.score && S.score.games ? S.score.games.slice() : [0, 0], mMode = S.settings.mode;
   S.settings.pick = f.pick; S.settings.mode = f.mode; S.settings.racket = f.racket; S.settings.diff = f.diff;
   S.mode = 'menu'; S.paused = false; el.pause.hidden = true; el.over.hidden = true; hideBanner();
-  crTrain(); saveCareer(); openCareer(); LIVRE.keepPos = true; livreEnter(); if (LIVRE.onFriendlyEnd) LIVRE.onFriendlyEnd({ kind: f.kind, level: f.level, place: f.place, won, played, st: mst, games, mode: mMode, weak: f.weak }); return true;
+  crTrain(); saveCareer(); openCareer(); LIVRE.keepPos = true; livreEnter(() => { if (LIVRE.onFriendlyEnd) LIVRE.onFriendlyEnd({ kind: f.kind, level: f.level, place: f.place, won, played, st: mst, games, mode: mMode, weak: f.weak }); }); return true;
 }
 LIVRE.actions = { editLook: () => { livreExit(true); crTab = 'jogador'; renderCareer(); openEditor(); }, shopClothes: () => { livreExit(true); crTab = 'loja'; shopTab = 'cima'; renderCareer(); }, friendly: v => friendlyStart(v), cfg: () => { const m = $('menu'); m.hidden = false; menuStep('cfg'); menuPrev = 'livre'; }, play: () => { livreExit(false); crPlayMatch(); }, openCareer: () => livreExit(true), drill: () => { livreExit(false); openDrillFromCareer(); }, render: () => renderCareer(), talk: () => renderTalk() };
 // menu lateral (no lugar das abas): seções com ícone e sub-abas; no torneio, só o torneio

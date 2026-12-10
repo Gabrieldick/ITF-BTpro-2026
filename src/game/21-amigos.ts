@@ -288,7 +288,7 @@ function rankHTML() {
       return '<div class="am-rkr' + (r.user_id === AM.me ? ' me' : '') + '"><em>' + (i < 3 ? ['🥇', '🥈', '🥉'][i] : (i + 1) + 'º') + '</em><span>@' + esc(r.username) + '</span><small>' + w + 'V ' + l + 'D</small><b>' + val + '</b></div>';
     }).join('') + '</div>' + (me < 0 ? '<p class="am-note">Você ainda não está entre os 50 primeiros.</p>' : '');
   }
-  return '<div class="am-chathead"><button type="button" class="ghost sm" data-am="back">‹ Amigos</button><b>🏆 Ranking global</b></div><div class="am-row am-rktabs">' + tabs + '</div>'
+  return '<div class="am-chathead"><button type="button" class="ghost sm" data-am="back">‹ Amigos</button><b>🏆 Ranking global</b></div><p class="am-note">Todas as contas do jogo, não só os seus amigos.</p><div class="am-row am-rktabs">' + tabs + '</div>'
     + '<p class="am-note">' + (RK.tab === 'nivel' ? 'Quem tem mais XP no online.' : 'Ordenado pelo saldo (vitórias − derrotas) ' + (RK.tab === 'semana' ? 'desta semana (zera na segunda).' : 'de todos os tempos.')) + '</p>' + b;
 }
 
@@ -379,6 +379,7 @@ function closePanel() { AM.open = false; $('amPanel').hidden = true; }
   document.body.append(...wrap.children);
   $('amBtn').addEventListener('click', () => AM.open ? closePanel() : openPanel());
   $('amClose').addEventListener('click', closePanel);
+  { const rb = $('onRank'); if (rb) rb.addEventListener('click', () => { openPanel(); AM.view = 'rank'; if (CL.sess) loadRank(); else render(); }); }
   $('amBody').addEventListener('click', e => {
     const t = e.target.closest('[data-am]'); if (!t) return;
     const a = t.dataset.am, id = t.dataset.id;
