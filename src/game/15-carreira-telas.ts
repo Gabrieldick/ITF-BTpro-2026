@@ -136,6 +136,7 @@ function crHeroHTML(tour) {
       + tile('Fama', Math.round(C.fama || 0), C.sponsors && C.sponsors.length ? C.sponsors.length + ' patrocinador(es)' : 'sem patrocinador ainda')
       + tile('Títulos', nT, nT ? 'na estante de casa' : 'o primeiro está perto')
       + (C.mestre ? tile('Técnico', esc(C.mestre.name), 'lenda com ' + C.mestre.titles + ' títulos · +30% de evolução') : C.age >= 35 ? tile('Aposentadoria', C.age + ' anos', 'disponível em Jogador › Ajustes') : '')
+      + (C.seg ? tile('Seguidores', C.seg >= 1e4 ? Math.round(C.seg / 1e3) + ' mil' : C.seg.toLocaleString('pt-BR'), 'fotos do mundo livre (F)') : '')
       + (C.arc && C.arc.season === C.season ? tile('Rival do ano', esc(C.arc.name), 'clássico: ' + C.arc.w + '–' + C.arc.l + ' na temporada') : '')
       + (C.partner && C.pc && C.pc.id === C.partner ? tile('Contrato da dupla', Math.max(0, C.pc.until - ((C.season - 1) * 52 + C.week)) + ' sem.', C.pc.ending ? 'termina no fim do contrato' : 'humor ' + Math.round(C.mood ?? 60) + '/100') : '')
       + '</div>') + '</section>';

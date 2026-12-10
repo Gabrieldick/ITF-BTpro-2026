@@ -8,6 +8,7 @@ import * as THREE from 'three';
 import { $s } from '../state';
 import { S } from './01-estado';
 import { camera, canvasTex, mat, scene, sun, SUN_DIR, hemi, HORIZON, renderer } from './02-render';
+import { money } from './15-carreira-telas';
 import { cpuA, cpuB, human, partner } from './06-modelos';
 import { crInv, crLife, crTrain, crRest, crRestUntil, crCoach, crDateTxt, crTourT, crMyMatch, saveCareer, crSyncChars, crPlayMatch, crPartnerAct, crIsSemiOrFinal, crIsCentral, crTourDay, crTeamName, crNRounds, crRoundNames, crAddFama, crWorld, crCharOvr, crChar, crMeOvr, crBagCols, crBagCur, CARS, crCarOwned, crCarCur, crHome, crHomeHas, HOME_WALLS, HOME_FLOORS, TIERS, crMood, crNews } from './14-carreira';
 import { say, hush, HIST } from './26-historias';
@@ -867,7 +868,7 @@ function howTo(m) {
 // lista das missões (tecla M ou o botão 📋)
 function missionsPanel() {
   const C = $s.CR, L = C.missions || [], doneN = STORY.filter(n => storyDone(n.id)).length, open = storyOpen();
-  const row = m => { const G = GIVERS.find(q => q.id === m.giver); return '<div class="lv-look' + (m.story ? ' st' : '') + '"><div><b>' + (m.story ? '★ ' + STORY.find(n => n.id === m.story).title + ': ' : '') + m.text + '</b><br><small>' + (G ? G.name : '') + (m.need ? ' · ' + (m.seen ? m.seen.length : Math.floor(m.have || 0)) + '/' + m.need : '') + ' · ' + rwTxt(m.reward) + '</small><div class="lv-how" hidden>' + esc2(howTo(m)) + '</div></div><button type="button" class="ghost lv-info" title="Como completar" data-how>ⓘ</button></div>'; };
+  const row = m => { const G = GIVERS.find(q => q.id === m.giver); return '<div class="lv-look' + (m.story ? ' st' : '') + '"><div><b>' + (m.story ? '★ ' + STORY.find(n => n.id === m.story).title + ': ' : '') + m.text + '</b><br><small>' + (G ? G.name : '') + (m.need ? ' · ' + (m.seen ? m.seen.length : Math.floor(m.have || 0)) + '/' + m.need : '') + ' · ' + rwTxt(m.reward) + '</small><div class="lv-how" hidden>' + esc2(howTo(m)) + '</div></div><button type="button" class="ghost lv-howbtn" title="Como completar" data-how>ⓘ</button></div>'; };
   const ownC = Object.keys(C.cosm || {});
   const el = talkBox();
   el.innerHTML = '<div class="card lv-fr lv-mis"><div class="eyebrow">História do bairro · ' + doneN + '/' + STORY.length + ' capítulos · ' + (C.missionsDone || 0) + ' missões cumpridas</div><h3>Missões</h3>'
@@ -1616,10 +1617,60 @@ function exit(toCareer = true) {
   [partner, cpuA, cpuB].forEach(p => { if (p) { p.livreHide = false; if (p.model) p.model.group.visible = true; } });
   human.pos.set(.9, 0, 5.5); human.vel.set(0, 0, 0); human.feet = null; human.forceYaw = null;
   if (LV.savedPick) { S.settings.pick = LV.savedPick; S.settings.racket = LV.savedRacket; LV.savedPick = null; assignCharacters(); applyRackets(); applyPlayerStyle(); } // volta o boneco da partida rápida
-  hud(false); dnApply(false);
+  hud(false); dnApply(false); if (LV.photo) photoMode(false);
   if (toCareer) { document.body.classList.add('in-menu'); document.getElementById('career').hidden = false; if (LV.actions.render) LV.actions.render(); }
 }
 
+// ---------- modo foto e rede social ----------
+// F (ou o botão 📸) congela o jogador e esconde o HUD: gire e aproxime a câmera, escolha um filtro e tire a foto. Postar
+// rende curtidas e seguidores (mais com fama, no pôr do sol, à noite, em eventos e em lugares bonitos); com muitos
+// seguidores aparecem publis pagas. As fotos ficam guardadas neste navegador (não entram no save)
+const PH_FILT = [['Normal', ''], ['P&B', 'grayscale(1) contrast(1.1)'], ['Quente', 'sepia(.35) saturate(1.4) hue-rotate(-12deg)'], ['Vintage', 'sepia(.6) contrast(.9) brightness(1.05)'], ['Vívido', 'saturate(1.7) contrast(1.1)'], ['Frio', 'saturate(1.1) hue-rotate(18deg) brightness(1.02)']];
+const phKey = () => 'pdo-fotos-' + $s.CR.id;
+function phList() { try { return JSON.parse(localStorage.getItem(phKey()) || '[]'); } catch (e) { return []; } }
+function phSave(L) { for (let n = L.length; n > 0; n--) { try { localStorage.setItem(phKey(), JSON.stringify(L.slice(-n))); return true; } catch (e) { /* cheio: guarda menos */ } } return false; }
+const segOf = () => { const C = $s.CR; if (C.seg == null) C.seg = Math.round(60 + (C.fama || 0) * 140); return C.seg; };
+const segTxt = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace('.', ',') + ' mi' : n >= 1e4 ? Math.round(n / 1e3) + ' mil' : n >= 1e3 ? (n / 1e3).toFixed(1).replace('.', ',') + ' mil' : String(n);
+function photoMode(on) {
+  LV.photo = on ? { f: LV.photo ? LV.photo.f : 0 } : null; document.body.classList.toggle('lv-photo', !!on);
+  renderer.domElement.style.filter = on ? PH_FILT[LV.photo.f][1] : '';
+  let bar = document.getElementById('lvPhotoBar');
+  if (!on) { if (bar) bar.hidden = true; return; }
+  if (!bar) { bar = document.createElement('div'); bar.id = 'lvPhotoBar'; document.body.appendChild(bar); }
+  bar.hidden = false;
+  bar.innerHTML = '<div class="ph-top">📸 Modo foto · arraste para girar, rodinha para aproximar · <b>' + segTxt(segOf()) + '</b> seguidores</div><div class="ph-f">' + PH_FILT.map(([n], i) => '<button type="button" class="ghost sm' + (i === LV.photo.f ? ' sel' : '') + '" data-pf="' + i + '">' + n + '</button>').join('') + '</div>'
+    + '<div class="cta-row"><button type="button" class="cta" data-ph="shot">📸 Tirar foto</button><button type="button" class="ghost" data-ph="gal">🖼️ Minhas fotos</button><button type="button" class="ghost" data-ph="x">Sair (F)</button></div>';
+  bar.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { LV.photo.f = +b.dataset.pf; photoMode(true); });
+  bar.querySelector('[data-ph=shot]').onclick = () => photoShot();
+  bar.querySelector('[data-ph=gal]').onclick = () => photoGallery();
+  bar.querySelector('[data-ph=x]').onclick = () => photoMode(false);
+}
+function photoShot() {
+  renderer.render(scene, camera);
+  const src = renderer.domElement, W = 480, H = Math.round(W * src.height / src.width), cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+  const x = cv.getContext('2d'); x.filter = PH_FILT[LV.photo.f][1] || 'none'; x.drawImage(src, 0, 0, W, H);
+  const img = cv.toDataURL('image/jpeg', .62);
+  const C = $s.CR, where = LV.where || 'no bairro', dn = dnK(), evNear = liveEvents().find(e => evOn(e) && Math.hypot(human.pos.x - H0.x - e.x, human.pos.z - H0.z - e.z) < 30);
+  const caps = [(evNear ? evNear.ic + ' ' + evNear.name + '!' : dn.d > .3 ? '🌅 Fim de tarde ' + (where.startsWith('Casa') ? 'em casa' : 'na ' + where.replace(/^(Praça|Arena|Quadra)/, m => m.toLowerCase())) : dn.n > .5 ? '🌙 Noite boa por aqui' : '☀️ Dia lindo ' + (where.startsWith('Casa') ? 'em casa' : 'por aqui')), '🎾 Foco no próximo torneio. Bora!', '🏖️ Beach tennis é vida. ' + (C.partner ? 'Saudades da dupla!' : 'Quem joga comigo?')];
+  const el = talkBox(); el.innerHTML = '<div class="card lv-fr ph-post"><div class="eyebrow">Nova foto</div><img class="ph-img" src="' + img + '" alt=""><p class="cr-note">Escolha a legenda para postar (ou guarde só na galeria).</p><div class="lv-opts">' + caps.map((c, i) => '<button type="button" class="ghost" data-c="' + i + '">' + c + '</button>').join('') + '</div><div class="cta-row"><button type="button" class="ghost sm" data-c="-1">Só guardar</button></div></div>';
+  el.hidden = false; LV.modal = true;
+  el.querySelectorAll('[data-c]').forEach(b => b.onclick = () => { const i = +b.dataset.c, L = phList(); let msg;
+    if (i < 0) { L.push({ img, cap: '', likes: 0, d: dayKey() }); msg = '🖼️ Foto guardada na galeria.'; }
+    else { C.phDay = C.phDay === dayKey() ? C.phDay : dayKey(); if (C.phDayKey !== dayKey()) { C.phDayKey = dayKey(); C.phN = 0; }
+      const base = 40 + (C.fama || 0) * 26 + segOf() * .04, k = (dn.d > .3 ? 1.6 : dn.n > .5 ? 1.2 : 1) * (evNear ? 1.8 : 1) * (/Praça|Arena|Mirante|Parque|Quadra/.test(where) ? 1.2 : 1) * (LV.photo.f ? 1.1 : 1) / (1 + (C.phN || 0) * .8);
+      const likes = Math.round(base * k * (.75 + Math.random() * .5)), gain = Math.max(1, Math.round(likes * (.18 + Math.random() * .1)));
+      C.phN = (C.phN || 0) + 1; C.seg = segOf() + gain; crAddFama(Math.min(.8, gain / 400));
+      L.push({ img, cap: caps[i], likes, d: dayKey() });
+      msg = '❤️ ' + likes + ' curtidas e +' + gain + ' seguidores (' + segTxt(C.seg) + ').';
+      if (C.seg >= 5000 && Math.random() < .25) { const pay = Math.round(Math.min(20000, C.seg * .03) / 10) * 10; C.money += pay; msg += ' Uma marca pagou ' + money(pay) + ' por uma publi!'; } }
+    if (!phSave(L)) msg += ' (sem espaço para guardar a foto neste navegador)';
+    el.hidden = true; LV.modal = false; saveCareer(); LV.msg(msg); photoMode(true); hud(true); });
+}
+function photoGallery() {
+  const L = phList().slice().reverse(), el = talkBox();
+  el.innerHTML = '<div class="card lv-fr ph-gal"><div class="eyebrow">🖼️ Minhas fotos · ' + segTxt(segOf()) + ' seguidores</div>' + (L.length ? '<div class="ph-grid">' + L.map(p => '<figure><img src="' + p.img + '" alt=""><figcaption>' + (p.cap ? esc2(p.cap) + '<br><b>❤️ ' + p.likes + '</b>' : 'não postada') + '</figcaption></figure>').join('') + '</div>' : '<p class="cr-note">Nenhuma foto ainda. Aperte F no mundo livre para tirar a primeira.</p>') + '<div class="cta-row"><button type="button" class="ghost" data-x>Fechar</button></div></div>';
+  el.hidden = false; LV.modal = true; el.querySelector('[data-x]').onclick = () => { el.hidden = true; LV.modal = false; };
+}
 // ---------- NPCs que lembram de você ----------
 // fãs com quem você tirou foto voltam dias depois com a sua camiseta; a criança do projeto social cresce (e vira jogadora);
 // os moradores comentam o luau, o show ou o torneio da praça em que te viram; quem te pede favores sempre te trata como amigo
@@ -1740,6 +1791,7 @@ function tick(dt) {
   const k = LV.keys, run = k.shift;
   let ix = (k.d || k.arrowright ? 1 : 0) - (k.a || k.arrowleft ? 1 : 0), iz = (k.s || k.arrowdown ? 1 : 0) - (k.w || k.arrowup ? 1 : 0);
   if (LV.joy) { ix += LV.joy.x; iz += LV.joy.y; }
+  if (LV.photo) { ix = 0; iz = 0; } // modo foto: o jogador fica parado
   const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
   // direção relativa à câmera
   const cy = Math.cos(LV.camYaw), sy = Math.sin(LV.camYaw), tx = ix * cy + iz * sy, tz = -ix * sy + iz * cy;
@@ -1801,7 +1853,7 @@ function tick(dt) {
     const want = inPool || sea > .5 ? 0 : sea > 0 ? -.6 * sea : 0; human.liftY = (human.liftY || 0) + (want - (human.liftY || 0)) * Math.min(1, dt * 5); LV.swim = inPool || sea > .5; }
   if (LV.arrow) { LV.arrow.rotation.y += dt * 2; LV.arrow.position.y = 4.2 + Math.sin(performance.now() / 300) * .25; }
   if ((near && near.id) !== (LV.near && LV.near.id)) { LV.near = near; prompt(); } else LV.near = near;
-  LV.spots.forEach(s => { const d = Math.hypot(px - s.x, pz - s.z), hid = s.ev && !evShow(s.ev); s.label.visible = d < 16 && !hid; if (s.ev) s.ring.visible = !hid; });
+  LV.spots.forEach(s => { const d = Math.hypot(px - s.x, pz - s.z), hid = s.ev && !evShow(s.ev); s.label.visible = d < 16 && !hid && !LV.photo; if (s.ev) s.ring.visible = !hid; });
   // nome do lugar onde está
   { const [hw, hd] = LV.house || [6, 5], where = px > -hw && px < hw && pz > -hd && pz < hd ? 'Casa de ' + nameOf($s.CR.me).split(' ')[0] : crLife('trofeus') && px > -hw - 8.6 && px < -hw && pz > -hd && pz < -hd + 7.4 ? 'Sala de troféus' : LV.swim ? 'Nadando' : px > hw && px < hw + 16 && pz > -10 && pz < 12 ? 'Quintal' : pz < -hd && pz > -hd - 10 && px > -15 && px < 15 ? 'Área da piscina' : LV.inPlaza ? ((LV.plazas || []).find(q => q.id === LV.inPlaza) || {}).name : px > VX - 53 && px < VX + 53 && pz > VZ - 51 && pz < VZ + 45 ? ($s.CR.tour && !$s.CR.tour.pending && !$s.CR.tour.done ? String($s.CR.tour.name).replace(/ · .*$/, '') : 'Quadras da Orla') : pz < -12 ? 'Praia' : pz > 30 && px > 92 ? 'Comércio' : px > 33 && px < 59 && pz > 29 && pz < 47 ? 'Arena de treino' : px > 61 && px < 90 && pz > 29 ? 'Centro de treinamento' : pz > 17 && pz < 28 ? 'Rua da praia' : 'Bairro';
     if (where !== LV.where) { LV.where = where; const e = document.querySelector('#livreHud .lv-where'); if (e) e.textContent = where; } }
@@ -2146,13 +2198,14 @@ function hud(on) {
     el = document.createElement('div'); el.id = 'livreHud';
     el.innerHTML = '<div class="lv-top"><div class="lv-stat"><div class="lv-cal"><small></small><b></b><span></span><em class="lv-clock"></em></div><div class="lv-info"><b class="lv-where"></b><div class="lv-week"></div><div class="lv-next"></div></div><div id="livreGo" class="lv-go" hidden title="Direção da sua quadra"><i>➤</i><small>sua quadra</small><b></b></div></div>'
       + '<div class="lv-res"><div class="lv-k lv-en" title="Energia"><span class="lv-ico">⚡</span><span class="lv-bar"><i></i></span><b></b><em class="lv-dl"></em></div><div class="lv-k lv-mo" title="Dinheiro"><span class="lv-ico">💰</span><b></b><em class="lv-dl"></em></div></div>'
-      + '<div class="lv-btns"><button type="button" class="ghost sm" id="livreMis" title="Missões (M)">📋 <span></span></button><button type="button" class="ghost sm" id="livreCfg" title="Configurações">⚙️</button><button type="button" class="ghost sm" id="livreExit">Voltar à carreira (Esc)</button></div></div>'
+      + '<div class="lv-btns"><button type="button" class="ghost sm" id="livreMis" title="Missões (M)">📋 <span></span></button><button type="button" class="ghost sm" id="livrePhoto" title="Modo foto (F)">📸</button><button type="button" class="ghost sm" id="livreCfg" title="Configurações">⚙️</button><button type="button" class="ghost sm" id="livreExit">Voltar à carreira (Esc)</button></div></div>'
       + '<div id="livrePrompt" class="lv-prompt" hidden><kbd>E</kbd><span></span></div><div id="livreMsg" class="lv-msg" hidden></div>'
       + '<div class="lv-help">WASD: andar · Shift: correr · E: interagir · V: skate/bike/carro · M: missões · arrastar: girar · rodinha: zoom · clique da rodinha arrastando: girar e inclinar · Z/X: zoom · T/G: inclinação</div>'
       + '<div class="lv-joy" id="livreJoy"><i></i></div><button type="button" class="lv-act" id="livreAct">E</button>';
     document.body.appendChild(el);
     el.querySelector('#livreExit').addEventListener('click', () => exit(true));
     el.querySelector('#livreMis').addEventListener('click', () => missionsPanel());
+    el.querySelector('#livrePhoto').addEventListener('click', () => photoMode(!LV.photo));
     el.querySelector('#livreCfg').addEventListener('click', () => { if (LV.actions.cfg) LV.actions.cfg(); });
     el.querySelector('#livreAct').addEventListener('click', interact);
     // joystick de toque
@@ -2215,6 +2268,7 @@ addEventListener('keydown', e => {
   if (k === 'e' && !e.repeat) { interact(); e.preventDefault(); return; }
   if (k === 'v' && !e.repeat) { cycleRide(); e.preventDefault(); return; }
   if (k === 'm' && !e.repeat) { missionsPanel(); e.preventDefault(); return; }
+  if (k === 'f' && !e.repeat) { photoMode(!LV.photo); e.preventDefault(); return; }
   LV.keys[k] = true; if (k === 'shift') LV.keys.shift = true;
   if (['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright', ' '].includes(k)) e.preventDefault();
 }, true);
