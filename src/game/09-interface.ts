@@ -401,6 +401,47 @@ function creditPoint(w, kind) {
   if (lh.forcedBy && lh.forcedBy.p.team === w) return forcedTxt(creditForcer(lh.forcedBy), lh.p, tail);
   return phrase(lh.hard ? 'Erro forçado' : 'Erro não forçado', lh.p, false, tail);
 }
+// ---------- desafio pós-ponto (olho eletrônico) ----------
+// em bola rente à linha quem marca é o juiz, que às vezes erra (quanto mais rente, mais erra). Cada dupla tem 2 desafios por
+// set: desafio certo não gasta; errado gasta um. A revisão (vista de cima) só aparece quando alguém desafia.
+const chalOn = () => !NET.role && !S.drill && !S.spectate && S.settings.challenge !== false;
+function lineJudge(rv) { const a = Math.abs(rv.mg), lim = .035; if (a >= lim) return rv.inB; return Math.random() < .32 * (1 - a / lim) ? !rv.inB : rv.inB; }
+function chalKey() { const sc = S.score; return (sc.sets[0] + sc.sets[1]) + (sc.stb ? 'S' : ''); }
+function chalSet(rv, tru, call, wrong) {
+  if (!S.chal || S.chal.key !== chalKey()) S.chal = { key: chalKey(), n: [2, 2] };
+  S.chalPend = { rv, tru, call, wrong, used: false, snap: { score: JSON.parse(JSON.stringify(S.score)), pts: S.stats.pts.slice(), server: S.server, serverIdx: S.serverIdx.slice(), tbPlayed: S.tbPlayed, streak: S.streak ? { ...S.streak } : null, matchWinner: S.matchWinner } };
+}
+function chalBtn(show) {
+  let b = document.getElementById('chalBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'chalBtn'; b.className = 'chal-btn'; b.addEventListener('click', e => { e.stopPropagation(); chalPress(); }); document.body.appendChild(b); }
+  if (show) b.innerHTML = '📹 Desafiar marcação <kbd>X</kbd><small>' + S.chal.n[0] + ' restante' + (S.chal.n[0] > 1 ? 's' : '') + ' no set</small>';
+  b.hidden = !show;
+}
+function chalAfter() {
+  const P = S.chalPend; if (!P) return;
+  const against = P.call[0] !== 0; // a marcação deu o ponto para o outro lado
+  if (against && !teamHuman(1) && S.chal.n[0] > 0) { S.deadT += 1.6; chalBtn(true); return; }
+  // a CPU desafia quando a marcação a prejudicou: quase sempre se o juiz errou, às vezes à toa
+  if (!against && !teamHuman(1) && S.chal.n[1] > 0 && Math.random() < (P.wrong ? .75 : .12)) setTimeout(() => { if (S.chalPend === P) chalRun(1); }, 700);
+}
+function chalPress() { const P = S.chalPend; if (!P || P.used || S.mode !== 'dead' || P.call[0] === 0 || S.chal.n[0] <= 0) return; chalRun(0); }
+function chalRun(team) {
+  const P = S.chalPend; if (!P || P.used) return; P.used = true; chalBtn(false);
+  S.deadT = Math.max(S.deadT, 9); // segura o próximo saque durante a revisão
+  banner(team === 0 ? 'Desafio!' : 'Desafio ' + oppOf() + '!', 'revisão no olho eletrônico…', 0, false);
+  try { showReview(P.rv); } catch (e) {}
+  setTimeout(() => {
+    if (S.chalPend !== P) return;
+    if (P.wrong) {
+      const sn = P.snap; S.score = sn.score; S.stats.pts = sn.pts; S.server = sn.server; S.serverIdx = sn.serverIdx; S.tbPlayed = sn.tbPlayed; S.streak = sn.streak; S.matchWinner = sn.matchWinner; S.celebrate = null; S.ptCel = null;
+      S.mode = 'rally'; S.chalPend = null;
+      pointTo(P.tru[0], 'Desafio aceito! O juiz errou: ' + P.tru[1].charAt(0).toLowerCase() + P.tru[1].slice(1), P.tru[2]);
+    } else {
+      S.chal.n[team]--; S.chalPend = null; S.deadT = 1.6;
+      banner('Desafio negado', 'a marcação estava certa · ' + (team === 0 ? 'vocês têm' : oppOf().replace(/^d[ae] /, '') + ' tem') + ' ' + S.chal.n[team] + ' no set', 0, false);
+    }
+  }, 2300);
+}
 // momento: 0 a 1 para o time numa sequência de pontos (a partir do 2º seguido)
 const momentum = t => S.streak && S.streak.team === t ? Math.min(1, (S.streak.n - 1) / 3) : 0;
 // ponto decisivo: ponto de ouro, fim de tie-break, set point ou match point
@@ -595,7 +636,7 @@ function pointTo(w, reason, kind) {
   if (S.mode === 'dead') return;
   if (S.drill) { drillResult(w, kind); return; }
   if (S.defPend) { const d = S.defPend; S.defPend = null; if (kind === 'in' && w === d.team) { perfAdd(d.p, 0, d.key); updateLiveRating(); } }
-  S.streak = S.streak && S.streak.team === w ? { team: w, n: S.streak.n + 1 } : { team: w, n: 1 };
+  const prevSt = S.streak; S.streak = S.streak && S.streak.team === w ? { team: w, n: S.streak.n + 1 } : { team: w, n: 1 };
   const sum0 = S.perf ? S.perf.sum : 0;
   const credit = creditPoint(w, kind);
   // ponto da sua dupla que nasceu da SUA bola (o adversário errou nela ou logo depois dela), mesmo amarela/vermelha:
@@ -607,6 +648,9 @@ function pointTo(w, reason, kind) {
   if (S.perf && !(w === human.team && !S.perf.touch && dupla())) S.perf.n++;
   if (S.perf) { S.perf.myHit = 0; S.perf.touch = false; }
   if (credit) reason = credit[0].toUpperCase() + credit.slice(1) + '.';
+  // embalo (momentum): a partir do 3º ponto seguido aparece no aviso; quem quebra um embalo de 3+ também
+  if (S.streak.n >= 3) reason += ' · 🔥 ' + S.streak.n + ' seguidos' + (S.streak.n === 3 ? ', embalo!' : '');
+  else if (prevSt && prevSt.team !== w && prevSt.n >= 3) reason += ' · quebrou o embalo!';
   S.lastPoint = { w, kind, text: reason, cat: S.lastHit && S.lastHit.cat, rally: S.rally, dive: !!S.hadDive };
   S.mode = 'dead'; S.deadT = 2.0;
   S.stats.maxRally = Math.max(S.stats.maxRally, S.rally);
@@ -657,7 +701,7 @@ function pointShow(w, ev, reason, isTitle) {
   const mine = w === 0 && !S.spectate;
   // torcida: reação do tamanho do momento (ponto comum = palmas leves) e com lado (S.crowdFav)
   if (!S.crowdFav) S.crowdFav = crowdFavFor();
-  sndWhistle(mine); cheerArena(ev === 'match' ? 3.2 : ev === 'set' || ev === 'stb' || ev === 'tb' ? 2.9 : ev === 'game' ? 2.3 : S.ptBig ? 1.9 : S.rally < 3 ? 1.0 : 1.2, w);
+  sndWhistle(mine); cheerArena((ev === 'match' ? 3.2 : ev === 'set' || ev === 'stb' || ev === 'tb' ? 2.9 : ev === 'game' ? 2.3 : S.ptBig ? 1.9 : S.rally < 3 ? 1.0 : 1.2) + (S.streak && S.streak.team === w && S.streak.n >= 3 ? .5 : 0), w);
   landRing.visible = false;
   const g = S.score.games;
   const d = dupla(), of = S.spectate ? 'de ' + teamNames(w) : oppOf();
@@ -674,6 +718,7 @@ function pointShow(w, ev, reason, isTitle) {
 }
 function setupPoint() {
   caosPointStart(); // modo Caos: quem está sem poder ganha um
+  S.chalPend = null; chalBtn(false);
   S.defPend = null;
   S.celebrate = null; S.ptCel = null; S.pressure = decisive(); S.hadDive = false;
   S.mode = 'serve'; S.lastTeam = -1; S.rally = 0; ball.state = 'held'; ball.vel.set(0, 0, 0);
@@ -809,7 +854,7 @@ function newMatch(guest) {
     // circuito; feminino, misto e amador: 3 m. Quem recebe fica sempre atrás dos 3 m
     S.zoneR = pro && allMale ? 6 : ZONE3; setZoneLine(S.zoneR);
   }
-  S.score = { pts: [0, 0], games: [0, 0], tb: false, sets: [0, 0], hist: [], stb: false, fb: 0 };
+  S.score = { pts: [0, 0], games: [0, 0], tb: false, sets: [0, 0], hist: [], stb: false, fb: 0 }; S.chal = null; S.chalPend = null;
   S.server = Math.random() < .5 ? 0 : 1; S.serverIdx = [0, 0]; S.tbPlayed = 0; S.matchWinner = null;
   // partida nova começa do lado normal: uma troca de lado que ficou pela metade (partida simulada até o fim, saída para o
   // menu durante a caminhada) continuava e virava o lado no 1º ponto da partida seguinte
@@ -904,4 +949,4 @@ function showOver() {
   el.over.hidden = false;
 }
 
-export { arenaFor, perfServe, sideWalkStep, simulateRest, perfHitHook, DRILL_LVL, COURTS, showReview, shotFeedback, perfShot, matchRating, pointShow, serveBanner, renderMatchStats, banner, DRILLS, startDrill, drillNext, momentum, decisive, scoreText, $, configureMode, dupla, el, feedback, hideBanner, isTouch, newMatch, placeHeldBall, pointTo, renderBoard, setupPoint, shotBtns, showOver };
+export { chalOn, lineJudge, chalSet, chalAfter, chalPress, chalBtn, arenaFor, perfServe, sideWalkStep, simulateRest, perfHitHook, DRILL_LVL, COURTS, showReview, shotFeedback, perfShot, matchRating, pointShow, serveBanner, renderMatchStats, banner, DRILLS, startDrill, drillNext, momentum, decisive, scoreText, $, configureMode, dupla, el, feedback, hideBanner, isTouch, newMatch, placeHeldBall, pointTo, renderBoard, setupPoint, shotBtns, showOver };

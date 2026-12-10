@@ -1,7 +1,7 @@
 // @ts-nocheck
 // física da bola, trajetórias e o golpe (doHit)
 import './09-interface';
-import { perfHitHook } from './09-interface';
+import { perfHitHook, momentum } from './09-interface';
 import { $s } from '../state';
 import { staErr, bCurve, ATTR_OF, C, G, SERVES, SHOTS, V3, attrK, bG, clamp, gauss, hScale, lerp, rand, shortK , overall, weakK, attrN, attrOf } from './00-base';
 import { S, NET } from './01-estado';
@@ -419,7 +419,7 @@ function doHit(p, type, q, isServe, mod) {
   let mis = false;
   const prs = S.pressure && p.char ? (1 - clamp((overall(p.char.a) - 60) / 35, 0, 1)) * .05 : 0; // nervosismo no ponto decisivo
   const riskK = ({ smash: 1.25, drive: 1.1, curta: 1.35, lob: .8, defesa: .75 }[key] || 1) * (volleyish ? lerp(1.3, .7, vlK) : 1) * (vfx && vfx.risk || 1) * (vfx && vfx.edge ? 1.1 : 1); // gancho/verônica: um pouco mais de erro // golpes arriscados erram mais
-  const unforced = !p.isHuman && !isServe && Math.random() < skillOf(p).err * riskK + prs;
+  const unforced = !p.isHuman && !isServe && Math.random() < skillOf(p).err * riskK * (1 - .2 * momentum(p.team)) + prs;
   // finalização de perto (menos de 2 m da rede) em cima de quem está colado na rede: com a barra perfeita, mesmo a defesa
   // perfeita volta para dentro no máximo 1 em 5; sem o perfeito, metade (o reflexo salva a bola, mas sem controle)
   const closeFin = !isServe && !!ball.finNear && Math.abs(p.pos.z) < 3.2 && Math.random() < ball.finNear;

@@ -9,7 +9,7 @@ import { S, NET } from './01-estado';
 import { human } from './06-modelos';
 import { ball, ballMark, puff } from './07-glb';
 import { sndHit, sndSand } from './08-audio';
-import { sideWalkStep, drillNext, el, placeHeldBall, pointTo, setupPoint, showOver, showReview } from './09-interface';
+import { sideWalkStep, drillNext, el, placeHeldBall, pointTo, setupPoint, showOver, showReview, chalOn, lineJudge, chalSet, chalAfter } from './09-interface';
 import { skillOf, startJump, startToss, handPos, releaseToss } from './11-mira';
 import { localCtl, meterStep } from './12-controles';
 import { chooseAIServe, updateAI, updateHuman } from './16-ia';
@@ -82,12 +82,14 @@ function updateBall(dt) {
       const inB = mx >= 0 && mz >= 0;
       // lance perto da linha (até 7 cm de um lado ou do outro da borda de fora da fita): telinha de revisão vista de cima
       const axis = (mx < 0) !== (mz < 0) ? (mx < 0 ? 'x' : 'z') : (Math.abs(mx) < Math.abs(mz) ? 'x' : 'z'), mg = axis === 'x' ? mx : mz;
-      if (Math.abs(mg) < .07 && !S.drill) { const rv = { x, z, axis, inB, mg, vx: ball.vel.x, vy: ball.vel.y, vz: ball.vel.z }; try { showReview(rv); } catch (e) {} if (NET.ev) NET.ev('review', rv); }
+      let rv = null; const chal = chalOn();
+      if (Math.abs(mg) < .07 && !S.drill) { rv = { x, z, axis, inB, mg, vx: ball.vel.x, vy: ball.vel.y, vz: ball.vel.z }; if (!chal) { try { showReview(rv); } catch (e) {} if (NET.ev) NET.ev('review', rv); } }
       const owner = z > 0 ? 0 : 1;
       sndSand(); { const bv = Math.hypot(ball.vel.x, ball.vel.y, ball.vel.z); puff(x, z, 12 + Math.round(Math.min(24, bv * 1.2)), .7 + Math.min(.6, bv * .03), 0, 0, bv > 14 ? .5 : 0); } ballMark(x, z, ball.vel.x, ball.vel.z); if (NET.ev) NET.ev('sand', x, z);
       ball.state = 'dead'; ball.vel.multiplyScalar(.25); ball.vel.y = Math.abs(ball.vel.y) * .3;
-      if (inB) pointTo(1 - owner, owner === 0 ? 'A bola tocou a areia do seu lado.' : 'A bola tocou a areia do lado da CPU.', 'in');
-      else pointTo(1 - S.lastTeam, S.rally <= 1 ? 'Saque fora.' : 'Bola fora.', 'out');
+      const res = i => i ? [1 - owner, owner === 0 ? 'A bola tocou a areia do seu lado.' : 'A bola tocou a areia do lado da CPU.', 'in'] : [1 - S.lastTeam, S.rally <= 1 ? 'Saque fora.' : 'Bola fora.', 'out'];
+      if (rv && chal) { const call = lineJudge(rv), r = res(call); chalSet(rv, res(inB), r, call !== inB); pointTo(r[0], r[1] + ' (marcação do juiz)', r[2]); chalAfter(); }
+      else { const r = res(inB); pointTo(r[0], r[1], r[2]); }
     }
     return;
   }

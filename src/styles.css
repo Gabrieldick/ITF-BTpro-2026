@@ -1491,3 +1491,10 @@ body.hub-page .mus-box { left: 12px; bottom: 44px; max-width: 226px; } /* no pé
 .home-c b { font-size: 12.5px; } .home-c small { font-size: 11px; opacity: .75; }
 .home-c.sel { border-color: #ffd23f; background: rgba(255,210,63,.12); }
 .home-c:disabled { opacity: .45; cursor: default; }
+
+/* desafio da marcação */
+.chal-btn { position: fixed; left: 50%; bottom: 18%; transform: translateX(-50%); z-index: 40; padding: 10px 18px; border-radius: 12px; border: 2px solid #ffd166; background: rgba(20,24,40,.88); color: #fff; font-weight: 700; font-size: 15px; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 2px; animation: chalPulse 1s ease-in-out infinite; }
+.chal-btn[hidden] { display: none; }
+.chal-btn kbd { background: #ffd166; color: #222; border-radius: 4px; padding: 0 5px; margin-left: 6px; font-size: 12px; }
+.chal-btn small { font-weight: 400; opacity: .8; font-size: 11px; }
+@keyframes chalPulse { 50% { box-shadow: 0 0 0 6px rgba(255,209,102,.25); } }
