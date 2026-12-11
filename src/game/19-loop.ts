@@ -77,7 +77,7 @@ function frame(now) {
   perfTick(now, now - last);
   const t0 = performance.now();
   const rdt = Math.min(.05, (now - last) / 1000); last = now;
-  const dt = rdt * (S.mode !== 'livre' && !NET.role && S.mode !== 'menu' ? (+(S.settings.gameSpeed ?? 97) || 100) / 100 : 1); // velocidade do jogo (partidas offline)
+  const dt = rdt * (S.mode !== 'livre' && !NET.role && S.mode !== 'menu' ? (+(S.settings.gameSpd ?? 100) || 100) * .0097 : 1); // velocidade do jogo (partidas offline): o "100%" da opção é 97% do ritmo antigo
   if (NET.role === 'guest') { if (NET.guestTick) NET.guestTick(dt); } // convidado: só aplica o estado que chega do anfitrião
   else if (!S.paused && inPlay()) {
     // o tempo do quadro inteiro dividido em passos iguais (~1/120 s): tudo anda exatamente o tempo que passou,

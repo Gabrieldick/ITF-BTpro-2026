@@ -501,8 +501,8 @@ function applyMeterLook() {
   document.querySelectorAll('select[data-setting]').forEach(e => { e.value = String(S.settings[e.dataset.setting] ?? ({ meterOp: '100', barSmash: 'on', barLob: 'on', landArrow: 'on', lineWarn: 'on', tagStyle: 'normal', tagOp: '100', challenge: 'on', playerDiff: '3' }[e.dataset.setting] || 'normal')); });
 }
 // velocidade do jogo: deslizante de 1 em 1% (Configurações e pausa), vale na hora
-function gsSync() { const f = () => { const v = Math.round(+(S.settings.gameSpeed ?? 97) || 100); document.querySelectorAll('input[data-gspeed]').forEach(r => { r.value = String(v); }); document.querySelectorAll('[data-gspeedv]').forEach(e => { e.textContent = v + '%'; }); }; f(); }
-document.querySelectorAll('input[data-gspeed]').forEach(r => { r.addEventListener('input', () => { S.settings.gameSpeed = +r.value; gsSync(); }); r.addEventListener('change', () => { S.settings.gameSpeed = +r.value; gsSync(); saveSettings(); }); r.addEventListener('keydown', e => e.stopPropagation()); });
+function gsSync() { const f = () => { const v = Math.round(+(S.settings.gameSpd ?? 100) || 100); document.querySelectorAll('input[data-gspeed]').forEach(r => { r.value = String(v); }); document.querySelectorAll('[data-gspeedv]').forEach(e => { e.textContent = v + '%'; }); }; f(); }
+document.querySelectorAll('input[data-gspeed]').forEach(r => { r.addEventListener('input', () => { S.settings.gameSpd = +r.value; gsSync(); }); r.addEventListener('change', () => { S.settings.gameSpd = +r.value; gsSync(); saveSettings(); }); r.addEventListener('keydown', e => e.stopPropagation()); });
 gsSync();
 document.querySelectorAll('select[data-setting]').forEach(e => e.addEventListener('change', () => { S.settings[e.dataset.setting] = e.value; saveSettings(); applyMeterLook(); if (e.dataset.setting === 'playerDiff' && S.onPd) S.onPd(e.value); }));
 applyMeterLook();
