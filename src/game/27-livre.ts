@@ -689,6 +689,36 @@ function chOk(m, r) {
     case 'chAce': return (st.saque || 0) >= m.n; case 'chVoleio': return (st.voleio || 0) >= m.n; case 'chLimpo': return (st.ue || 0) <= m.n; case 'chPneu': return (r.games || [0, 1])[1] === 0; case 'chForte': return r.mode === 'simples' && (r.level || 0) >= 2; }
   return false;
 }
+// progresso das missões durante o jogo na praça: painel no canto com o que falta (smashes, aces, games…)
+function misHud() {
+  let el = document.getElementById('misHud');
+  const C = $s.CR, f = LV.friendly, on = S.inFriendly && f && f.kind === 'praca' && C && (C.missions || []).length && S.mode !== 'menu' && S.mode !== 'livre';
+  if (!on) { if (el) el.hidden = true; return; }
+  const st = ((S.pstats || [])[0]) || {}, lv = f.level | 0, mode = S.settings.mode, g = (S.score && S.score.games) || [0, 0], won = S.matchWinner === 0;
+  const lines = [];
+  const cnt = (m, have, lab) => { const ok = have >= m.n; lines.push([m.text, (ok ? '✅ ' : '') + lab + ': ' + Math.min(have, m.n) + '/' + m.n + ' · e vencer']); };
+  for (const m of C.missions) {
+    if (m.minLv && lv < m.minLv && /^ch|pracaLvl/.test(m.type)) { lines.push([m.text, '✖ não vale aqui: precisa de galera mais forte']); continue; }
+    switch (m.type) {
+      case 'chSmash': cnt(m, st.smash || 0, 'Smashes vencedores'); break;
+      case 'chCurta': cnt(m, st.curta || 0, 'Curtas vencedoras'); break;
+      case 'chAce': cnt(m, st.saque || 0, 'Aces'); break;
+      case 'chVoleio': cnt(m, st.voleio || 0, 'Voleios vencedores'); break;
+      case 'chLimpo': lines.push([m.text, ((st.ue || 0) <= m.n ? '' : '✖ ') + 'Erros não forçados: ' + (st.ue || 0) + ' (no máximo ' + m.n + ') · e vencer']); break;
+      case 'chPneu': lines.push([m.text, (g[1] ? '✖ ' : '') + 'Games do adversário: ' + g[1] + ' (tem que ser 0) · e vencer']); break;
+      case 'chSimples': lines.push([m.text, mode === 'simples' ? 'Vencer esta simples' : '✖ não vale aqui: tem que ser simples']); break;
+      case 'chForte': lines.push([m.text, mode === 'simples' && lv >= 2 ? 'Vencer esta simples' : '✖ não vale aqui: simples contra a galera Forte ou Fera']); break;
+      case 'chFraco': lines.push([m.text, f.weak && lv >= 1 ? 'Vencer com a dupla iniciante' : '✖ não vale aqui: com a dupla iniciante, galera Média ou mais']); break;
+      case 'praca': lines.push([m.text, (lv < (m.minLv || 0) ? '✖ não vale aqui: galera mais forte' : 'Vitórias: ' + (m.have || 0) + '/' + m.need + ' · vença esta')]); break;
+      case 'pracaLvl': lines.push([m.text, m.weak && !f.weak ? '✖ não vale aqui: tem que ser com a dupla iniciante' : 'Vencer esta partida']); break;
+    }
+  }
+  if (!lines.length) { if (el) el.hidden = true; return; }
+  if (!el) { el = document.createElement('div'); el.id = 'misHud'; el.className = 'mis-hud'; document.body.appendChild(el); }
+  const h = '<b>📋 Missões</b>' + lines.slice(0, 3).map(([t, p]) => '<div><span>' + t + '</span><small class="' + (/^✖/.test(p) ? 'no' : /^✅/.test(p) ? 'ok' : '') + '">' + p + '</small></div>').join('') + (won ? '<em>Partida vencida!</em>' : '');
+  if (el.innerHTML !== h) el.innerHTML = h; el.hidden = false;
+}
+setInterval(misHud, 400);
 function missionReward() { const r = { money: 150 + Math.floor(Math.random() * 6) * 75, fama: Math.random() < .6 ? .5 + Math.floor(Math.random() * 3) * .5 : 0, pe: Math.random() < .4 ? 1 + Math.floor(Math.random() * 2) : 0 };
   if (Math.random() < .7) { const ks = Object.keys(MATS); r.mat = ks[Math.floor(Math.random() * ks.length)]; } return r; }
 const rwTxt = r => [r.cosm ? COSM[r.cosm] : '', r.money ? '$' + r.money : '', r.fama ? '+' + String(r.fama).replace('.', ',') + ' de fama' : '', r.pe ? '+' + r.pe + ' de evolução' : '', r.mat ? MATS[r.mat][2] + ' ' + MATS[r.mat][0] : ''].filter(Boolean).join(' · ');
