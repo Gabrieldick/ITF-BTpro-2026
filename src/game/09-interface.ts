@@ -404,7 +404,7 @@ function creditPoint(w, kind) {
 // ---------- desafio pós-ponto (olho eletrônico) ----------
 // em bola rente à linha quem marca é o juiz, que às vezes erra (quanto mais rente, mais erra). Cada dupla tem 2 desafios por
 // set: desafio certo não gasta; errado gasta um. A revisão (vista de cima) só aparece quando alguém desafia.
-const chalOn = () => !NET.role && !S.drill && !S.spectate && S.settings.challenge !== false;
+const chalOn = () => !NET.role && !S.drill && !S.spectate && S.settings.challenge !== false && S.settings.challenge !== 'off';
 function lineJudge(rv) { const a = Math.abs(rv.mg), lim = .035; if (a >= lim) return rv.inB; return Math.random() < .32 * (1 - a / lim) ? !rv.inB : rv.inB; }
 function chalKey() { const sc = S.score; return (sc.sets[0] + sc.sets[1]) + (sc.stb ? 'S' : ''); }
 function chalSet(rv, tru, call, wrong) {

@@ -497,7 +497,7 @@ function applyMeterLook() {
   st.setProperty('--mop', String((+(S.settings.meterOp || 100)) / 100));
   // nomes sobre os jogadores: tamanho/estilo e opacidade
   st.setProperty('--tagop', String((+(S.settings.tagOp || 100)) / 100)); document.body.dataset.tags = S.settings.tagStyle || 'normal'; { const bt = document.getElementById('btnTags'); if (bt && bt.querySelector('b')) bt.querySelector('b').textContent = ({ normal: 'normal', pequena: 'pequenos', simples: 'simples', off: 'escondidos' }[S.settings.tagStyle || 'normal']); }
-  document.querySelectorAll('select[data-setting]').forEach(e => { e.value = String(S.settings[e.dataset.setting] ?? ({ meterOp: '100', barSmash: 'on', barLob: 'on', landArrow: 'on', lineWarn: 'on', tagStyle: 'normal', tagOp: '100', playerDiff: '3' }[e.dataset.setting] || 'normal')); });
+  document.querySelectorAll('select[data-setting]').forEach(e => { e.value = String(S.settings[e.dataset.setting] ?? ({ meterOp: '100', barSmash: 'on', barLob: 'on', landArrow: 'on', lineWarn: 'on', tagStyle: 'normal', tagOp: '100', gameSpeed: '90', challenge: 'on', playerDiff: '3' }[e.dataset.setting] || 'normal')); });
 }
 document.querySelectorAll('select[data-setting]').forEach(e => e.addEventListener('change', () => { S.settings[e.dataset.setting] = e.value; saveSettings(); applyMeterLook(); if (e.dataset.setting === 'playerDiff' && S.onPd) S.onPd(e.value); }));
 applyMeterLook();

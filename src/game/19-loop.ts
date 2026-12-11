@@ -76,7 +76,8 @@ function frame(now) {
   renderer.shadowMap.autoUpdate = !inMenu || !!S.menuHero;
   perfTick(now, now - last);
   const t0 = performance.now();
-  const dt = Math.min(.05, (now - last) / 1000); last = now;
+  const rdt = Math.min(.05, (now - last) / 1000); last = now;
+  const dt = rdt * (S.mode !== 'livre' && !NET.role && S.mode !== 'menu' ? (+(S.settings.gameSpeed ?? 90) || 100) / 100 : 1); // velocidade do jogo (partidas offline)
   if (NET.role === 'guest') { if (NET.guestTick) NET.guestTick(dt); } // convidado: só aplica o estado que chega do anfitrião
   else if (!S.paused && inPlay()) {
     // o tempo do quadro inteiro dividido em passos iguais (~1/120 s): tudo anda exatamente o tempo que passou,
