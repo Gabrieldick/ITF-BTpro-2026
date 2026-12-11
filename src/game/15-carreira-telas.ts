@@ -54,7 +54,7 @@ HIST.rerender = () => renderCareer(); HIST.saveSettings = () => saveSettings();
 LIVRE.friendly = null;
 function friendlyStart(v) {
   LIVRE.friendly = { pick: Object.assign({}, S.settings.pick), mode: S.settings.mode, racket: S.settings.racket, diff: S.settings.diff, kind: v.kind || 'treino', level: v.level, place: v.place, weak: !!v.weak };
-  S.inFriendly = true; S.nightMatch = !!v.night; // praça à noite: jogo com refletores
+  S.inFriendly = true; S.friendlyPro = v.kind === 'praca' && (v.level | 0) >= 3; S.nightMatch = !!v.night; // praça à noite: jogo com refletores
   if (v.diff) S.settings.diff = v.diff; // praça: a galera joga no nível do dia
   S.venueOverride = v.venue || { indoor: true, hall: 'small', text: 'JOGO-TREINO' }; // o cenário do lugar (praça na cidade, arena coberta)
   livreExit(false); crSyncChars();

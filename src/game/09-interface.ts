@@ -871,7 +871,8 @@ function newMatch(guest) {
   warmShaders();
   { // rede: 1,80 m só no profissional masculino (carreira: BT10 para cima); feminino, misto e amador: 1,70 m
     const allMale = $s.players.every(p => !p.char || !p.char.fem);
-    const pro = S.careerActive && $s.CR && $s.CR.tour ? $s.CR.tour.tier >= 3 && !($s.CR.tour.special === 'estadual' && $s.CR.tour.tier < 3) : true;
+    const pro = S.inFriendly ? !!S.friendlyPro // jogo no bairro (praça/arena): rede alta e linha dos 6 m só com a galera Fera
+      : S.careerActive && $s.CR && $s.CR.tour ? $s.CR.tour.tier >= 3 && !($s.CR.tour.special === 'estadual' && $s.CR.tour.tier < 3) : true;
     setNetHeight(allMale && pro ? 1.8 : 1.7);
     // linha do parceiro de quem saca (não passa dela até o saque ser batido): 6 m só no profissional masculino, como no
     // circuito; feminino, misto e amador: 3 m. Quem recebe fica sempre atrás dos 3 m

@@ -1163,6 +1163,9 @@ function* cityFill(g, sp) { // (gerador: o carregamento progressivo pausa no mei
     for (const x of [-235, -205, -130, -95, 0, 55, 125, 165, 235, 260, 330, 355, 420, 450]) { if (VR.some(([vx, a, b]) => Math.abs(vx - x) < 30 && a < z1 && b > z0)) continue;
       if (!free(x - 6.5, z0 + 1, x + 6.5, z1 - 1)) continue;
       box(g, 8, .06, z1 - z0, x, .03, (z0 + z1) / 2, '#3a3f47', { noShadow: true }); [-1, 1].forEach(sd => box(g, 2.4, .14, z1 - z0 - 8, x + sd * 5.2, .07, (z0 + z1) / 2 - (bi === 3 ? 0 : 0), '#cfcac0', { noShadow: true }));
+      // cruzamento com a rua grande: a calçada dela não atravessa a rua nova (faixa elevada com faixa de pedestres no lugar)
+      [[za + 4.8, true], [zb - 4.8, bi !== 3]].forEach(([zc, on]) => { if (!on) return; box(g, 8, .16, 2.6, x, .08, zc, '#3a3f47', { noShadow: true });
+        for (let k = -3; k <= 3; k++) box(g, .6, .02, 2.2, x + k * 1.05, .17, zc, '#f2f2f2', { noShadow: true }); });
       for (let zz = z0 + 6; zz < z1 - 6; zz += 5) box(g, .18, .02, 2.2, x, .07, zz, '#f2f2f2', { noShadow: true });
       if (bi === 3) box(g, 14, .06, 8, x, .03, z1 - 4, '#3a3f47', { noShadow: true }); // retorno no fim da rua
       VR.push([x, z0, z1]); LV.xRoads.push([x, z0, z1]); } });

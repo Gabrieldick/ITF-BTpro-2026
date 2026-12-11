@@ -1612,3 +1612,9 @@ body.hero-menu #menu[data-step="home"] .tiles { align-items: stretch; } body.her
 .side-btn kbd { margin-left: 6px; font-size: 11px; padding: 0 5px; border-radius: 3px; background: rgba(255,255,255,.15); }
 .side-btn.on { background: linear-gradient(135deg, #1e8bff, var(--ui-acc, #2bb5ff)); border-color: transparent; }
 .side-btn[hidden], body.in-menu .side-btn, body.livre .side-btn { display: none; }
+
+/* tela limpa durante o jogo (H): só o placar e o que é do golpe (medidor) */
+body.hud-clean #hint, body.hud-clean #tags, body.hud-clean #bSub, body.hud-clean .side-btn, body.hud-clean #liveNota, body.hud-clean #tcue { display: none !important; }
+body.hud-clean:not(.touch) #shots, body.hud-clean:not(.touch) #tr .chip { display: none !important; }
+body.hud-clean.touch #btnCam, body.hud-clean.touch #btnSnd { display: none !important; }
+body.hud-clean:not(.touch):not(.in-menu) #tr::after { content: 'H mostra as informações'; font: 600 11px var(--f-ui-body); color: #fff; opacity: .45; }

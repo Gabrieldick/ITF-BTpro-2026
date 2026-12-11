@@ -336,6 +336,7 @@ addEventListener('keydown', e => {
   else if (k === 'c') toggleCam();
   else if (k === 'x') chalPress(); // desafio da marcação
   else if (k === 't') sidePress(); // troca de lado com o parceiro (no próximo ponto)
+  else if (k === 'h' && S.mode !== 'livre' && S.mode !== 'hub') setClean(!S.settings.clean); // tela limpa: esconde dicas, botões e nomes
   else if (k === 'p' || k === 'escape') togglePause();
   else if (k === 'm') toggleSound();
   else if (k === '[' || k === ']') adjustCamHeight(k === '[' ? -10 : 10);
@@ -723,3 +724,12 @@ export { p2Keyboard, setupLocal2, p2MeterFrame, P2, splitOn, startMeter, PAD, ti
   if (ts) ts.addEventListener('change', () => { S.settings.tactic = ts.value; saveSettings(); });
   if (fs) fs.addEventListener('change', () => { S.settings.formation = fs.value; saveSettings(); });
   const pz = $('pause'); if (pz && typeof MutationObserver !== 'undefined') new MutationObserver(() => { if (!pz.hidden) syncP(); }).observe(pz, { attributes: true, attributeFilter: ['hidden'] }); }
+
+// tela limpa durante o jogo: esconde dicas, botões, nomes e números (fica o placar); tecla H ou no menu de pausa
+function setClean(on, quiet) {
+  S.settings.clean = !!on; document.body.classList.toggle('hud-clean', !!on);
+  const c = document.getElementById('pClean'); if (c) c.checked = !!on;
+  if (!quiet) { saveSettings(); feedback('TELA', on ? 'limpa · H mostra tudo de novo' : 'com todas as informações'); }
+}
+setClean(!!S.settings.clean, true);
+{ const c = document.getElementById('pClean'); if (c) c.addEventListener('change', () => setClean(c.checked)); }
