@@ -28,7 +28,7 @@ function envHide() { if (LV.group) LV.group.visible = true; if (envHid++) return
 function envShow() { if (!envHid || --envHid) return; ENV.attach(SEA); ENV.visible = true; if (LV.group) LV.group.visible = false; } // (o bairro some: o terreno dele passa por baixo da quadra da partida)
 // ---------- montagem ----------
 function box(g, w, h, d, x, y, z, color, o) { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), mat(color, o)); m.position.set(x, y, z); m.castShadow = !(o && o.noShadow); m.receiveShadow = true; g.add(m);
-  if (g === LV.group && h <= .25 && y - h / 2 <= .03 && y + h / 2 > .02 && w * d >= .4 && !(o && o.transparent)) LV.gnd.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2, y + h / 2]); // chão pisável (calçada, gramado…)
+  if ((g === LV.group || (g === LV.hg && g)) && h <= .25 && y - h / 2 <= .03 && y + h / 2 > .02 && w * d >= .4 && !(o && o.transparent)) { const ox = g === LV.group ? 0 : OX, oz = g === LV.group ? 0 : OZ; LV.gnd.push([x - w / 2 + ox, z - d / 2 + oz, x + w / 2 + ox, z + d / 2 + oz, y + h / 2]); } // chão pisável (calçada, gramado…)
   LV.lastBox = y - h / 2 <= .06 ? [x - w / 2, z - d / 2, x + w / 2, z + d / 2, y + h / 2] : null;
   if (g === LV.group && color === '#3a3f47' && h <= .07 && Math.max(w, d) >= 7 && Math.min(w, d) >= 6) LV.roadR.push([x - w / 2, z - d / 2, x + w / 2, z + d / 2]); // rua (o carro só anda nelas)
   return m; }
@@ -38,7 +38,7 @@ function groundY(x, z) { const L = LV.gndG && LV.gndG.get(Math.floor(x / 10) * 1
 function roadDist(x, z) { let best = 1e9; for (const [x0, z0, x1, z1] of LV.roadR) { const dx = Math.max(x0 - x, 0, x - x1), dz = Math.max(z0 - z, 0, z - z1), d = Math.hypot(dx, dz); if (d < best) best = d; } return best; }
 // porta (folha presa na dobradiça): abre sozinha quando você chega perto. axis 'x': porta numa parede ao longo de x; dir: para que lado a folha vai
 function door(sp, hx, hz, w, axis, dir, col = '#8a6a45', h = 2.15) {
-  const piv = new THREE.Group(); piv.position.set(hx, 0, hz); piv.userData.dyn = true; sp.add(piv);
+  hx += OX; hz += OZ; const piv = new THREE.Group(); piv.position.set(hx, 0, hz); piv.userData.dyn = true; sp.add(piv);
   const leaf = box(piv, axis === 'x' ? w : .06, h, axis === 'x' ? .06 : w, axis === 'x' ? dir * w / 2 : 0, h / 2, axis === 'x' ? 0 : dir * w / 2, col);
   box(piv, axis === 'x' ? .05 : .09, .05, axis === 'x' ? .09 : .05, axis === 'x' ? dir * (w - .12) : 0, 1.05, axis === 'x' ? 0 : dir * (w - .12), '#d9d9d9', { metalness: .7, roughness: .3 });
   LV.doors.push({ piv, cx: axis === 'x' ? hx + dir * w / 2 : hx, cz: axis === 'x' ? hz : hz + dir * w / 2, open: 0, sign: dir }); return piv;
@@ -53,11 +53,12 @@ function realNet(g, x, z, w, along, brand, bg = '#111214', fg = '#ffffff') {
   banner(o, brand || 'Beach Tennis', 0, 1.74, .005, w, .12, bg, fg); banner(o, brand || 'Beach Tennis', 0, 1.74, -.005, w, .12, bg, fg, Math.PI);
   box(o, w, .02, .02, 0, .85, 0, '#ffffff');
 }
+let OX = 0, OZ = 0; // deslocamento da moradia (o apartamento inicial fica na cidade; a casa na praia, na origem)
 const shoreZ = x => x > 136 && x < 264 ? -86 : -62; // onde começa o mar (a areia é mais estreita; na ponta das quadras da orla vai mais longe)
 function dyn2(sp, o) { o.userData.dyn = true; sp.add(o); return o; }
 function blocked(x, z, m = 0) { return LV.boxes.some(([x0, z0, x1, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m); }
-function solid(x0, z0, x1, z1, h?) { const a = Math.min(x0, x1), b = Math.min(z0, z1), c = Math.max(x0, x1), d = Math.max(z0, z1), L = LV.lastBox; // h: altura (obstáculo baixo: dá para pular por cima de skate/bike)
-  if (h == null && L && Math.abs(L[0] - a) < .4 && Math.abs(L[1] - b) < .4 && Math.abs(L[2] - c) < .4 && Math.abs(L[3] - d) < .4) h = L[4]; LV.lastBox = null;
+function solid(x0, z0, x1, z1, h?) { let a = Math.min(x0, x1), b = Math.min(z0, z1), c = Math.max(x0, x1), d = Math.max(z0, z1); const L = LV.lastBox; // h: altura (obstáculo baixo: dá para pular por cima de skate/bike)
+  if (h == null && L && Math.abs(L[0] - a) < .4 && Math.abs(L[1] - b) < .4 && Math.abs(L[2] - c) < .4 && Math.abs(L[3] - d) < .4) h = L[4]; LV.lastBox = null; a += OX; c += OX; b += OZ; d += OZ;
   LV.boxes.push(h != null && h < 1.2 ? [a, b, c, d, h] : [a, b, c, d]); }
 function label(text, sub) {
   const t = canvasTex(512, 128, (x, w, h) => { x.fillStyle = 'rgba(4,14,40,.82)'; x.beginPath(); x.roundRect(4, 4, w - 8, h - 8, 26); x.fill(); x.strokeStyle = '#33c3ff'; x.lineWidth = 4; x.stroke();
@@ -67,6 +68,7 @@ function label(text, sub) {
 }
 // ponto de interação: círculo no chão + placa flutuante
 function spot(g, id, x, z, title, sub, r = 1.1) {
+  x += OX; z += OZ;
   const ring = new THREE.Mesh(new THREE.RingGeometry(r * .78, r, 40), new THREE.MeshBasicMaterial({ color: 0x33c3ff, transparent: true, opacity: .55, depthWrite: false }));
   ring.rotation.x = -Math.PI / 2; ring.position.set(x, .03, z); g.add(ring);
   const l = label(title, sub); l.position.set(x, 2.5, z); g.add(l);
@@ -1266,8 +1268,9 @@ function* buildGen() {
   const lvl = crInv('moradia'), key = buildKey();
   if (LV.group && LV.built === key) return;
   if (LV.group) { scene.remove(LV.group); LV.group.traverse(o => { if (o.geometry) o.geometry.dispose(); }); }
-  LV.built = key; LV.garageGate = null; LV.homeLot = null; LV.academy = null; LV.acadRoof = null; LV.doors = []; LV.spots = []; LV.boxes = []; LV.gnd = []; LV.roadR = []; LV.xRoads = []; LV.noSpawn = []; LV.npcs = []; LV.pool = null;
-  const g = new THREE.Group(); g.position.copy(H0); g.visible = !!LV.on; LV.group = g; scene.add(g);
+  LV.built = key; LV.upper = null; LV.garageGate = null; LV.homeLot = null; LV.academy = null; LV.acadRoof = null; LV.doors = []; LV.spots = []; LV.boxes = []; LV.gnd = []; LV.roadR = []; LV.xRoads = []; LV.noSpawn = []; LV.npcs = []; LV.pool = null;
+  let g = new THREE.Group(); g.position.copy(H0); g.visible = !!LV.on; LV.group = g; scene.add(g); OX = OZ = 0; LV.hg = null; LV.hc = [0, 0];
+  const APT = lvl === 0; // começo da carreira: apartamento pequeno no meio da cidade (a casa na praia é comprada em Negócios → Moradia)
   const sp = new THREE.Group(); g.add(sp); sp.userData.dyn = true; // pontos de interação (fora da junção)
   const S2 = (id, x, z, t, s, r) => spot(sp, id, x, z, t, s, r);
   const court = crInv('quadra') >= 1 || lvl >= 3, lights = crInv('quadra') >= 2 || lvl >= 3;
@@ -1283,13 +1286,21 @@ function* buildGen() {
     [136, 264].forEach(x => { const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, 24), fm); f.rotation.x = -Math.PI / 2; f.position.set(x, .045, -74); g.add(f); }); }
   yield; solid(-60, -97, 290, -96); // dá para entrar no mar (até onde dá pé)
   // beira do mar (o mar é o da cena, o mesmo da quadra: some a emenda com o local do torneio)
-  const HM = crHome(), hv = id => crHomeHas(id) && !(HM.hide || {})[id], ext = (crHomeHas('terreno1') ? 16 : 0) + (crHomeHas('terreno2') ? 24 : 0); // (terreno ampliado: cresce para a esquerda)
+  const HM = crHome(), hv = id => crHomeHas(id) && !(HM.hide || {})[id], ext = APT ? 0 : (crHomeHas('terreno1') ? 16 : 0) + (crHomeHas('terreno2') ? 24 : 0); // (terreno ampliado: cresce para a esquerda)
   const lotW = [16, 20, 26, 50][lvl], lotD = [13, 16, 20, 30][lvl];
   box(g, lotW + 18 + ext, .05, lotD + 6, (court ? 6 : 0) - ext / 2, .02, 1, lvl >= 2 ? '#6aa65a' : '#7fb069', { noShadow: true });
   box(g, 400, .06, 8, 100, .03, 24, '#3a3f47', { noShadow: true }); for (let i = -98; i < 300; i += 5) box(g, 2.2, .02, .18, i, .07, 24, '#f2f2f2', { noShadow: true });
   [19.2, 28.8].forEach(z => { box(g, 400, .14, 2.4, 100, .07, z, '#cfcac0', { noShadow: true }); box(g, 400, .16, .12, 100, .08, z + (z < 24 ? 1.2 : -1.2), '#9e9a92', { noShadow: true }); });
   box(g, 2.2, .05, 13, 0, .05, 12.5, '#cfcac0', { noShadow: true }); // caminho até a porta
   // ---- casa ----
+  if (APT) { // o lote da praia fica à venda; a moradia é montada no apartamento da cidade (atrás da Praça da Vila)
+    sign(g, 'Casa na praia · À VENDA', 'Compre em Negócios → Moradia', 0, 1.9, 6, 4.4); cyl(g, .06, .06, 1.6, -1.6, .8, 6, '#6b4f3a'); cyl(g, .06, .06, 1.6, 1.6, .8, 6, '#6b4f3a');
+    palm(g, -6, -3, 5.4); palm(g, 6.5, -1, 4.8); palm(g, 3, -6, 5);
+    OX = -84; OZ = 108; LV.hc = [OX, OZ]; LV.hg = new THREE.Group(); LV.hg.position.set(OX, 0, OZ); g.add(LV.hg); g = LV.hg;
+    box(g, 34, .05, 19, 0, .02, 1, '#7fb069', { noShadow: true }); box(g, 2.2, .05, 6, 0, .05, 8, '#cfcac0', { noShadow: true }); // terreninho do prédio e o caminho até a calçada
+    { const up = new THREE.Group(); up.userData.dyn = true; g.add(up); LV.upper = up; // os andares de cima do prédio (você mora no térreo): somem quando você está dentro ou a câmera vai lá para cima
+      box(up, 15, 6.6, 12, 0, 2.6 + 3.3, 0, '#e3d8c8', { transparent: true }); box(up, 15.4, .3, 12.4, 0, 9.35, 0, '#b8ab98', { transparent: true });
+      for (let f2 = 0; f2 < 2; f2++) for (let i = 0; i < 4; i++) { box(up, 1.6, 1.1, .06, -5.4 + i * 3.6, 4.4 + f2 * 3.2, 6.03, '#2c3e50', { transparent: true, metalness: .3, roughness: .2 }); box(up, 2.2, .1, .6, -5.4 + i * 3.6, 3.75 + f2 * 3.2, 6.3, '#9a9187', { transparent: true }); } } }
   const W = [14, 17, 22, 38][lvl], D = [11, 13, 15, 22][lvl], hW = W / 2, hD = D / 2; LV.house = [hW, hD]; const WH = [2.6, 2.8, 3, 3.6][lvl]; LV.houseH = WH - .02; // (a mansão é bem maior: suíte, sala de cinema, escritório)
   const wc = HM.wall ? HOME_WALLS[HM.wall][1] : ['#e9e2d4', '#f1ece2', '#f6f3ee', '#fbfaf7'][lvl], floor = HM.floor ? HOME_FLOORS[HM.floor][1] : ['#a77d55', '#b98b5e', '#c49a6c', '#d6cdbf'][lvl]; // (cor das paredes e piso comprados na aba Casa)
   box(g, W, .08, D, 0, .04, 0, floor, { noShadow: true, roughness: lvl >= 3 ? .3 : .8 });
@@ -1297,7 +1308,7 @@ function* buildGen() {
   wall(g, -hW, -hD, hW, -hD, WH, wc, lvl >= 2 ? [[-1.4, 1.4]] : [], true);           // fundo (na mansão e na casa com piscina: porta para a área da piscina)
   // ala da esquerda: sala de troféus, academia e sala de jogos são cômodos colados na casa, um ao lado do outro, com passagem por
   // dentro (porta na parede da casa ou no cômodo vizinho): nada fica solto no quintal nem obriga a sair para a rua
-  const WING = [], wantW = [crLife('trofeus') && 'trofeus', crHomeHas('academia') && ext && 'academia', crHomeHas('jogos') && ext && 'jogos'].filter(Boolean);
+  const WING = [], wantW = APT ? [] : [crLife('trofeus') && 'trofeus', crHomeHas('academia') && ext && 'academia', crHomeHas('jogos') && ext && 'jogos'].filter(Boolean);
   { let z = -hD, col = 1; wantW.forEach(k => { const d = k === 'trofeus' ? 10.4 : k === 'academia' ? 10 : 7; if (col === 1 && WING.length && z + d > hD + .5) { col = 2; z = -hD; }
       const prev = WING.filter(r => r.col === col).slice(-1)[0], x0 = col === 1 ? -hW - 8.6 : -hW - 17.4, x1 = col === 1 ? -hW - .2 : -hW - 8.8;
       WING.push({ k, col, x0, x1, z0: z, z1: z + d, prev }); z += d; });
@@ -1346,7 +1357,7 @@ function* buildGen() {
   const nT = Object.values($s.CR.titles || {}).reduce((a, b) => a + b, 0);
   shelfTrophies(g, -hW + .35, hD - 2.4, 1, nT, lvl >= 3);
   S2('trofeus', -hW + 1.6, hD - 2.4, 'Troféus', nT + ' títulos', .8);
-  // cozinha (a partir do apartamento)
+  // cozinha (a partir da casa na praia)
   if (lvl >= 1) kitchen(g, -hW + .4, -hD + .02, kLen, lvl);
   else { box(g, 1.6, .9, .6, -hW + 1, .45, -hD + .35, '#d9cfc0'); box(g, .7, 1.7, .6, -hW + 2.3, .85, -hD + .35, '#cfd3d8'); solid(-hW, -hD, -hW + 2.7, -hD + .7); }
   S2('cozinha', -hW + .4 + (lvl >= 1 ? kLen / 2 : 1.6), -hD + (lvl >= 1 ? 3.7 : 1.6), 'Cozinha', crLife('nutri') ? 'Cardápio do nutricionista' : 'Fazer um lanche', .8);
@@ -1358,7 +1369,7 @@ function* buildGen() {
   // academia em casa (mansão ou CT) e banheira de gelo (crioterapia ou clínica)
   if ((lvl >= 3 || crInv('ct') >= 1) && !WING.some(r => r.k === 'academia')) { gym(g, -hW + 2, 0); S2('academia', -hW + 3.5, 1.8, 'Academia', 'Treino físico', .8); }
   if (crLife('crio') || crInv('saude') >= 1) { iceBath(g, bx - 1.1, -hD + .8); S2('gelo', bx - 1.1, -hD + 2.1, 'Banheira de gelo', 'Recuperar', .7); }
-  // mesa de jantar (a partir do apartamento): na frente, à esquerda
+  // mesa de jantar (a partir da casa na praia): na frente, à esquerda
   if (lvl >= 1) { const tx = -hW + (lvl >= 3 ? 6 : 4.2), tz = hD - (lvl >= 3 ? 5.2 : 3.6), n = lvl >= 3 ? 3 : 2;
     box(g, n * 1 + .4, .06, 1.1, tx, .78, tz, lvl >= 3 ? '#2b2d31' : '#8a6a45'); [-1, 1].forEach(a => [-1, 1].forEach(b => box(g, .07, .75, .07, tx + a * (n * .5), .38, tz + b * .45, '#3a2d22')));
     for (let i = 0; i < n; i++) [-1, 1].forEach(b => { const cx2 = tx - (n - 1) * .5 + i; box(g, .45, .45, .45, cx2, .23, tz + b * .85, lvl >= 3 ? '#f2f2f2' : '#c9a97c'); box(g, .45, .55, .06, cx2, .7, tz + b * 1.05, lvl >= 3 ? '#f2f2f2' : '#c9a97c'); });
@@ -1423,7 +1434,7 @@ function* buildGen() {
   // ---- garagem: carro, van (transporte) ----
   if (crCarCur() && !crHomeHas('garagem')) { const cc = crCarCur(); car(g, -hW - 3, hD + 3, Math.PI / 2, cc.col, false, cc.model); }
   // garagem (comprada): prédio de portão aberto para a rua, com a coleção de carros; heliponto e estátua
-  { const occ2 = LV.boxes.concat(pT ? [[-pw / 2 - (lvl >= 3 ? 11 : 2), pz - pd / 2 - 3, pw / 2 + (lvl >= 3 ? 5.5 : 2), pz + pd / 2 + 3]] : [], (LV.wing || []).map(r => [r.x0, r.z0, r.x1, r.z1]), [[-hW - 1, -hD - 1, hW + 1, hD + 1]], court ? [[hW + 3.5, -9.5, hW + 14.5, 9.5]] : [], [[-2.5, hD, 2.5, frontZ + 1]]); // (piscina e área gourmet, quadra e o caminho da porta)
+  if (!APT) { const occ2 = LV.boxes.concat(pT ? [[-pw / 2 - (lvl >= 3 ? 11 : 2), pz - pd / 2 - 3, pw / 2 + (lvl >= 3 ? 5.5 : 2), pz + pd / 2 + 3]] : [], (LV.wing || []).map(r => [r.x0, r.z0, r.x1, r.z1]), [[-hW - 1, -hD - 1, hW + 1, hD + 1]], court ? [[hW + 3.5, -9.5, hW + 14.5, 9.5]] : [], [[-2.5, hD, 2.5, frontZ + 1]]); // (piscina e área gourmet, quadra e o caminho da porta)
     const FS = (w, d, pref) => { const L2 = LV.homeLot; if (!L2) return null;
       const ok = (x0, z0) => !occ2.some(([a, b, c, d2]) => x0 - 1 < c && x0 + w + 1 > a && z0 - 1 < d2 && z0 + d + 1 > b);
       const zs = []; for (let z = L2[1] + 1; z + d < L2[3] - 1; z += .5) zs.push(z); if (pref === 'front') zs.reverse();
@@ -1469,8 +1480,9 @@ function* buildGen() {
       [[-pw / 2 - 2, wallZ + 1.5], [pw / 2 + 2, wallZ + 1.5], [pw / 2 + 6, pz + 3], [-pw / 2 - 11, wallZ + 1.5]].forEach(([x, z]) => palm(g, x, z, 6)); }
     S2('piscina', pw / 2 + 1.4, pz, 'Piscina', 'Relaxar (ou entre e nade)', 1);
   }
+  if (APT) { LV.homeLot = LV.homeLot && LV.homeLot.map((v, i) => v + (i % 2 ? OZ : OX)); LV.backWall = null; g = LV.group; OX = OZ = 0; } // (no apartamento, a quadra própria fica no lote da praia)
   // ---- quadra no quintal (comprada ou na mansão) ----
-  const cx = hW + 9, cz = 0;
+  const cx = APT ? 16 : hW + 9, cz = 0;
   if (court) {
     const cw = 8, cl = 16;
     box(g, cw + 5, .06, cl + 5, cx, .04, cz, '#f1e2b8', { noShadow: true });
@@ -1511,7 +1523,7 @@ function* buildGen() {
     for (let k = 0; k < 4; k++) { const a = dyn2(sp, fan(new THREE.Group(), -22 + (k % 2) * 4, (-25.5 + sdz), 0, 300 + k, false)), b = dyn2(sp, fan(new THREE.Group(), -22 + (k % 2) * 4, (-18.5 + sdz), Math.PI, 310 + k, false)); a.scale.setScalar(.66); b.scale.setScalar(.66); LV.npcs.push({ kind: 'kids', a, b, z0: (-25.5 + sdz), z1: (-18.5 + sdz), ph: k * 1.3 }); }
     fan(g, -15.2, (-22 + sdz), -Math.PI / 2, 333, false);
     S2('social', -14.5, (-17.5 + sdz), 'Projeto social', 'Dar aula e jogar com a garotada'); }
-  if (crLife('trofeus')) { // sala de troféus ao lado da casa: um pedestal por título (os maiores no centro), luz de vitrine
+  if (crLife('trofeus') && WING.some(r => r.k === 'trofeus')) { // sala de troféus ao lado da casa: um pedestal por título (os maiores no centro), luz de vitrine
     const TR = WING.find(r => r.k === 'trofeus'), x0 = TR.x0, x1 = TR.x1, z0 = TR.z0, z1 = TR.z1, cx = (x0 + x1) / 2, cz = (z0 + z1) / 2;
     box(g, x1 - x0, .08, z1 - z0, cx, .04, cz, '#3a2a20', { noShadow: true });
     wall(g, x0, z0, x1, z0, WH, '#1d2a4a'); wall(g, x0, z0, x0, z1, WH, '#1d2a4a', TR.sideDoor ? [TR.sideDoor] : []); wall(g, x0, z1, x1, z1, WH, '#1d2a4a', [[cx - 1.1, cx + 1.1]]); if (!TR.next) { door(sp, cx - 1.1, z1, 1.1, 'x', 1, '#5a3a28'); door(sp, cx + 1.1, z1, 1.1, 'x', -1, '#5a3a28'); }
@@ -1562,14 +1574,14 @@ function* buildGen() {
   yield; city(g, sp); yield; city2(g, sp); yield; city3(g, sp); yield; cityExtras(g, sp); yield; cityWide(g, sp); if (crInv('ct') >= 3) baseAcademy(g, sp); yield; yield* cityFill(g, sp); yield;
   // pet (o cachorro passeia com você; o gato fica por perto da casa)
   // pets: o cachorro passeia com você (ou fica, se você mandar); o gato fica pela casa, andando à toa
-  LV.pets = []; ['cachorro', 'gato'].forEach((kind, i) => { if (!crLife(kind)) return; const o = dyn2(sp, petMesh(kind)), x = i ? -2 : 1.5, z = i ? -1 : 3; o.position.set(x, 0, z);
+  LV.pets = []; ['cachorro', 'gato'].forEach((kind, i) => { if (!crLife(kind)) return; const o = dyn2(sp, petMesh(kind)), x = (i ? -2 : 1.5) + LV.hc[0], z = (i ? -1 : 3) + LV.hc[1]; o.position.set(x, 0, z);
     LV.pets.push({ o, kind, name: (($s.CR.pets || {})[kind]) || '', x, z, jump: 0, follow: kind === 'cachorro' && !($s.CR.petStay || {})[kind], tx: x, tz: z, wt: 0 }); });
   if ($s.CR.tour && !$s.CR.tour.pending && !$s.CR.tour.done) buildVenue(g, sp);
   // junta o cenário parado em poucos desenhos (os pontos de interação e os fãs ficam de fora)
   // tetos: com a câmera perto (abaixo do teto) aparecem como forro; de cima (zoom afastado) somem para ver dentro
   LV.roofs = []; const roof = (x0, z0, x1, z1, y) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(x1 - x0, z1 - z0), new THREE.MeshStandardMaterial({ color: '#f4f1ea', side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false, roughness: .9 }));
     m.rotation.x = Math.PI / 2; m.position.set((x0 + x1) / 2, y, (z0 + z1) / 2); m.userData.dyn = true; m.visible = false; g.add(m); LV.roofs.push({ m, y }); };
-  if (LV.house) { const [hw2, hd2] = LV.house; roof(-hw2, -hd2, hw2, hd2, LV.houseH || 2.8); (LV.wing || []).forEach(r => roof(r.x0, r.z0, r.x1, r.z1, LV.houseH || 2.8)); }
+  if (LV.house) { const [hw2, hd2] = LV.house, [hx, hz] = LV.hc || [0, 0]; roof(hx - hw2, hz - hd2, hx + hw2, hz + hd2, LV.houseH || 2.8); (LV.wing || []).forEach(r => roof(r.x0, r.z0, r.x1, r.z1, LV.houseH || 2.8)); }
   if (LV.acadRoof) { const [a, b, c, d, y] = LV.acadRoof; roof(a, b, c, d, y); }
   yield; gndIndex(); mergeStatic(g);
   refreshMarkers();
@@ -1656,7 +1668,7 @@ function enter(after) {
   // quem anda é o seu jogador da carreira (com a roupa, o rosto e a raquete dele), não o último boneco da partida rápida
   LV.savedPick = Object.assign({}, S.settings.pick); LV.savedRacket = S.settings.racket;
   crSyncChars(); S.settings.pick = Object.assign({}, S.settings.pick, { me: 'crme' }); S.settings.racket = $s.CR.racket; assignCharacters(); applyRackets(); applyPlayerStyle(); // (sem reaplicar o estilo, o boneco novo ficava invisível)
-  human.pos.copy(P(0, 1.5)); human.vel.set(0, 0, 0); human.feet = null; LV.camYaw = 0; LV.camPitch = .9; LV.zoom = 9;
+  human.pos.copy(P((LV.hc || [0, 0])[0], (LV.hc || [0, 0])[1] + 1.5)); human.vel.set(0, 0, 0); human.feet = null; LV.camYaw = 0; LV.camPitch = .9; LV.zoom = 9;
   // volta para onde você estava (sair e entrar no mundo aberto não te leva de volta para casa)
   const sv = $s.CR.livrePos, t = $s.CR.tour, tourOn = t && !t.pending && !t.done, tKey = tourOn ? String(t.name) : '';
   const slept = sv && sv.day && sv.day !== dayKey() && !LV.keepPos; LV.keepPos = false;
@@ -1675,7 +1687,7 @@ function loadOv(on) { let ov = document.getElementById('livreLoad');
   ov.hidden = !on; if (on) { ov.querySelector('i').style.width = '0%'; ov.querySelector('small').textContent = LOAD_TXT[0]; } return ov; }
 function goVenue() { build(); LV.snap = true; human.pos.copy(P(VX, VZ + 34)); human.vel.set(0, 0, 0); human.feet = null; LV.yaw = 0; LV.camYaw = 0; LV.camPitch = .7; LV.zoom = 11; LV.where = '';
   LV.msg(LV.myCourt ? 'Você chegou ao ' + String($s.CR.tour.name).replace(/ · .*$/, '') + '. Sua partida (' + LV.myCourt.round + ') é na ' + LV.myCourt.name + ': siga a seta verde.' : 'Você chegou ao local do torneio.'); }
-function goHome() { LV.snap = true; human.pos.copy(P(0, 1.5)); human.vel.set(0, 0, 0); human.feet = null; LV.camYaw = 0; LV.camPitch = .9; LV.zoom = 9; LV.where = ''; LV.msg('De volta para casa.'); }
+function goHome() { LV.snap = true; human.pos.copy(P((LV.hc || [0, 0])[0], (LV.hc || [0, 0])[1] + 1.5)); human.vel.set(0, 0, 0); human.feet = null; LV.camYaw = 0; LV.camPitch = .9; LV.zoom = 9; LV.where = ''; LV.msg('De volta para casa.'); }
 function exit(toCareer = true) {
   if (!LV.on) return; tipHide();
   { const t = $s.CR && $s.CR.tour; if ($s.CR) $s.CR.livrePos = { x: +(human.pos.x - H0.x).toFixed(2), z: +(human.pos.z - H0.z).toFixed(2), yaw: LV.yaw || 0, camYaw: LV.camYaw || 0, camPitch: LV.camPitch, zoom: LV.zoom, ride: LV.ride || 'pe', day: dayKey(), tour: t && !t.pending && !t.done ? String(t.name) : '' }; }
@@ -1957,7 +1969,7 @@ function tick(dt) {
   if ((near && near.id) !== (LV.near && LV.near.id)) { LV.near = near; prompt(); } else LV.near = near;
   LV.spots.forEach(s => { const d = Math.hypot(px - s.x, pz - s.z), hid = s.ev && !evShow(s.ev); s.label.visible = d < 16 && !hid && !LV.photo; if (s.ev) s.ring.visible = !hid; });
   // nome do lugar onde está
-  { const [hw, hd] = LV.house || [6, 5], where = px > -hw && px < hw && pz > -hd && pz < hd ? 'Casa de ' + nameOf($s.CR.me).split(' ')[0] : crLife('trofeus') && px > -hw - 8.6 && px < -hw && pz > -hd && pz < -hd + 7.4 ? 'Sala de troféus' : LV.swim ? 'Nadando' : px > hw && px < hw + 16 && pz > -10 && pz < 12 ? 'Quintal' : pz < -hd && pz > -hd - 10 && px > -15 && px < 15 ? 'Área da piscina' : LV.inPlaza ? ((LV.plazas || []).find(q => q.id === LV.inPlaza) || {}).name : px > VX - 53 && px < VX + 53 && pz > VZ - 51 && pz < VZ + 45 ? ($s.CR.tour && !$s.CR.tour.pending && !$s.CR.tour.done ? String($s.CR.tour.name).replace(/ · .*$/, '') : 'Quadras da Orla') : pz < -12 ? 'Praia' : pz > 30 && px > 92 ? 'Comércio' : px > 33 && px < 59 && pz > 29 && pz < 47 ? 'Arena de treino' : px > 61 && px < 90 && pz > 29 ? 'Centro de treinamento' : pz > 17 && pz < 28 ? 'Rua da praia' : 'Bairro';
+  { const [hw, hd] = LV.house || [6, 5], [hx0, hz0] = LV.hc || [0, 0], where = px - hx0 > -hw && px - hx0 < hw && pz - hz0 > -hd && pz - hz0 < hd ? (LV.upper ? 'Apartamento de ' : 'Casa de ') + nameOf($s.CR.me).split(' ')[0] : crLife('trofeus') && px > -hw - 8.6 && px < -hw && pz > -hd && pz < -hd + 7.4 ? 'Sala de troféus' : LV.swim ? 'Nadando' : px > hw && px < hw + 16 && pz > -10 && pz < 12 ? 'Quintal' : pz < -hd && pz > -hd - 10 && px > -15 && px < 15 ? 'Área da piscina' : LV.inPlaza ? ((LV.plazas || []).find(q => q.id === LV.inPlaza) || {}).name : px > VX - 53 && px < VX + 53 && pz > VZ - 51 && pz < VZ + 45 ? ($s.CR.tour && !$s.CR.tour.pending && !$s.CR.tour.done ? String($s.CR.tour.name).replace(/ · .*$/, '') : 'Quadras da Orla') : pz < -12 ? 'Praia' : pz > 30 && px > 92 ? 'Comércio' : px > 33 && px < 59 && pz > 29 && pz < 47 ? 'Arena de treino' : px > 61 && px < 90 && pz > 29 ? 'Centro de treinamento' : pz > 17 && pz < 28 ? 'Rua da praia' : 'Bairro';
     if (where !== LV.where) { LV.where = where; const e = document.querySelector('#livreHud .lv-where'); if (e) e.textContent = where; } }
   // bússola para a sua quadra (no painel de cima): direção em relação à câmera e distância
   { const cp = document.getElementById('livreGo'); if (cp) { const mc = LV.myCourt && LV.nearVenue !== false ? LV.myCourt : null; cp.hidden = !mc;
@@ -1971,7 +1983,7 @@ function cam(dt) {
   if (!LV.on) return false;
   const k = LV.keys;
   if (k.z) LV.zoom = Math.max(2.2, LV.zoom * (1 - dt * 1.4)); if (k.x) LV.zoom = Math.min(22, LV.zoom * (1 + dt * 1.4)); if (k.t) LV.camPitch = Math.min(1.45, LV.camPitch + dt * .9); if (k.g) LV.camPitch = Math.max(.08, LV.camPitch - dt * .9);
-  const [hw, hd] = LV.house || [6, 5], lx = human.pos.x - H0.x, lz = human.pos.z - H0.z, RM = [[-hw, -hd, hw, hd]].concat((LV.wing || []).map(r => [r.x0, r.z0, r.x1, r.z1]));
+  const [hw, hd] = LV.house || [6, 5], lx = human.pos.x - H0.x, lz = human.pos.z - H0.z, [hx0, hz0] = LV.hc || [0, 0], RM = [[hx0 - hw, hz0 - hd, hx0 + hw, hz0 + hd]].concat((LV.wing || []).map(r => [r.x0, r.z0, r.x1, r.z1]));
   const room = RM.find(([a, b, c, d]) => lx > a && lx < c && lz > b && lz < d), inside = !!room;
   // zoom e inclinação livres como na rua (roda do mouse e arraste); dentro de casa, com a câmera baixa, ela chega mais perto
   // para não atravessar a parede do cômodo (de cima, as paredes não atrapalham e o teto some)
@@ -1982,6 +1994,9 @@ function cam(dt) {
   const kk = LV.snap ? 1 : 1 - Math.exp(-dt * 6); if (LV.snap) { LV.look = null; LV.snap = false; } // depois do táxi/van: a câmera já aparece no lugar
   camera.position.lerp(_v, kk); _w.set(human.pos.x, 1.1, human.pos.z);
   LV.look = (LV.look || _w.clone()).lerp(_w, kk); camera.lookAt(LV.look);
+  if (LV.upper) { const [hx, hz] = LV.hc || [0, 0], [hw, hd] = LV.house || [6, 5], lx = human.pos.x - H0.x - hx, lz = human.pos.z - H0.z - hz, ins = lx > -hw - 1 && lx < hw + 1 && lz > -hd - 1 && lz < hd + 1;
+    const tg = ins || camera.position.y > 16 ? 0 : 1, o = LV.upper.userData.op = (LV.upper.userData.op ?? 1) + (tg - (LV.upper.userData.op ?? 1)) * .15; LV.upper.visible = o > .03;
+    if (LV.upper.visible) LV.upper.traverse(m => { if (m.material) { m.material.opacity = o; m.material.depthWrite = o > .95; } }); }
   for (const R of LV.roofs || []) { const op = Math.max(0, Math.min(1, (R.y + .35 - camera.position.y) / .6)); R.m.material.opacity = op; R.m.visible = op > .02; R.m.material.depthWrite = op > .95; } // forro só visto de baixo
   if (camera.fov !== 55) { camera.fov = 55; camera.updateProjectionMatrix(); }
   sun.target.position.set(human.pos.x, 0, human.pos.z); sun.position.copy(sun.target.position).addScaledVector(SUN_DIR, 40);
@@ -2116,7 +2131,7 @@ function swimPose() {
 function rides() { return ['pe'].concat(crLife('skate') ? ['skate'] : [], crLife('bike') ? ['bike'] : [], crCarCur() ? ['carro'] : []); }
 function cycleRide() {
   const L = rides(); if (L.length < 2) { LV.msg('Compre skate, bicicleta ou carro em Negócios para andar mais rápido (tecla V troca).'); return; }
-  const [hw, hd] = LV.house || [6, 5], lx = human.pos.x - H0.x, lz = human.pos.z - H0.z; if ((lx > -hw && lx < hw && lz > -hd && lz < hd) || (LV.wing || []).some(r => lx > r.x0 && lx < r.x1 && lz > r.z0 && lz < r.z1)) { LV.msg('Dentro de casa, só a pé.'); return; } if (LV.swim || lz < -86.5) { LV.msg('Na água, só nadando.'); return; }
+  const [hw, hd] = LV.house || [6, 5], [hx0, hz0] = LV.hc || [0, 0], lx = human.pos.x - H0.x, lz = human.pos.z - H0.z; if ((lx - hx0 > -hw && lx - hx0 < hw && lz - hz0 > -hd && lz - hz0 < hd) || (LV.wing || []).some(r => lx > r.x0 && lx < r.x1 && lz > r.z0 && lz < r.z1)) { LV.msg('Dentro de casa, só a pé.'); return; } if (LV.swim || lz < shoreZ(lx) - .5) { LV.msg('Na água, só nadando.'); return; }
   LV.ride = L[(L.indexOf(LV.ride || 'pe') + 1) % L.length];
   if (LV.rideMesh) { scene.remove(LV.rideMesh); LV.rideMesh = null; }
   if (LV.ride !== 'pe') { LV.rideMesh = rideMesh(LV.ride); scene.add(LV.rideMesh); }
@@ -2210,7 +2225,7 @@ function hubOn() {
     envHide(); SEA.visible = true;
     S.mode = 'hub'; HB.on = true; HB.t = 0; [partner, cpuA, cpuB].forEach(p => { if (p) p.livreHide = true; });
   }
-  const [hw, hd] = LV.house || [6, 5]; human.pos.copy(P(-2.6, hd + 3.4)); human.vel.set(0, 0, 0); human.feet = null; human.forceYaw = Math.PI * .94; human.liftY = 0; // no jardim da frente, de frente para a câmera (a casa ao fundo)
+  const [hw, hd] = LV.house || [6, 5], [hx0, hz0] = LV.hc || [0, 0]; human.pos.copy(P(hx0 - 2.6, hz0 + hd + 3.4)); human.vel.set(0, 0, 0); human.feet = null; human.forceYaw = Math.PI * .94; human.liftY = 0; // no jardim da frente, de frente para a câmera (a casa ao fundo)
 }
 function hubOff(keepPick) { // keepPick: a partida da carreira já escolheu os bonecos (não devolve os da partida rápida)
   if (!HB.on) return; HB.on = false; const sv = HB.saved;
@@ -2273,7 +2288,7 @@ function minimap() {
   poly(22, 75, 62, 105, '#8cc47a'); poly(VX - 52, VZ - 50, VX + 52, VZ + 44, $s.CR.tour && !$s.CR.tour.pending && !$s.CR.tour.done ? '#ffb02e' : '#d7c9a0');
   poly(46, 152, 70, 172, '#f2e6c9'); poly(155, 147, 209, 173, '#e9b872'); [[-38, 214, 20, 12], [120, 214, 18, 12], [262, 214, 22, 12]].forEach(([a, b, w, d]) => poly(a - w / 2, b - d / 2, a + w / 2, b + d / 2, '#b9bec6'));
   (LV.lots || []).forEach(([a, b, w, d, k]) => poly(a - w / 2, b - d / 2, a + w / 2, b + d / 2, k === 's' ? '#e3b5a0' : k === 'a' ? '#b9bec6' : '#d6c3a5'));
-  const [hw, hd] = LV.house || [6, 5]; poly(-hw - 1, -hd - 1, hw + 1, hd + 1, '#c0392b'); poly(34, 30, 58, 46, '#2457c5'); if (crInv('ct') >= 1) poly(59, 31, 81, 45, '#1d2a4a');
+  const [hw, hd] = LV.house || [6, 5], [hx0, hz0] = LV.hc || [0, 0]; poly(hx0 - hw - 1, hz0 - hd - 1, hx0 + hw + 1, hz0 + hd + 1, '#c0392b'); poly(34, 30, 58, 46, '#2457c5'); if (crInv('ct') >= 1) poly(59, 31, 81, 45, '#1d2a4a');
   MM.t += .15; const pulse = 3 + Math.sin(MM.t) * 1.2;
   { x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = (MM.big ? 20 : 15) + 'px sans-serif'; for (const e of liveEvents()) { const h = clk().m / 60; if (h >= e.to) continue; let [sx, sy] = T(e.x, e.z); if (evOn(e)) [sx, sy] = [Math.max(10, Math.min(W - 10, sx)), Math.max(10, Math.min(H - 10, sy))]; else if (sx < 0 || sy < 0 || sx > W || sy > H) continue;
     x.globalAlpha = evOn(e) ? 1 : .5; x.beginPath(); x.arc(sx, sy, MM.big ? 13 : 10, 0, Math.PI * 2); x.fillStyle = '#04122e'; x.fill(); x.fillText(e.ic, sx, sy + 1); x.globalAlpha = 1; } }

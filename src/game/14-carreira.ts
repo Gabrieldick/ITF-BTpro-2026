@@ -1040,7 +1040,7 @@ const LIFE = [
   { id: 'trofeus', nome: 'Sala de troféus', preco: 35000, desc: 'Uma sala só para os troféus, com um pedestal para cada título que você ganhar.' },
 ];
 // ---------- casa: decoração, cômodos, piscina, jardim e terreno (aba Casa da loja) ----------
-// minLv: nível de moradia exigido (0 casa, 1 apartamento na orla, 2 casa com piscina, 3 mansão); need: outro item antes
+// minLv: nível de moradia exigido (0 apartamento na cidade, 1 casa na praia, 2 casa com piscina, 3 mansão); need: outro item antes
 const HOME_WALLS = [['Branco gelo', '#f6f3ee', 0], ['Areia', '#e8dcc4', 800], ['Verde sálvia', '#b9c9b0', 1200], ['Azul praia', '#bcd6e6', 1200], ['Terracota', '#d9a58a', 1500], ['Amarelo sol', '#f3dc8f', 1200], ['Rosa antigo', '#e3bcbc', 1500], ['Grafite', '#4a4f57', 2500]];
 const HOME_FLOORS = [['Madeira clara', '#c49a6c', 0], ['Porcelanato', '#e4e1da', 2500], ['Cimento queimado', '#9a9a96', 1800], ['Madeira escura', '#6b4a33', 3000], ['Ladrilho hidráulico', '#c97b5a', 3500], ['Mármore', '#efeae2', 9000, 3]];
 const HOME_ITEMS = [
@@ -1061,8 +1061,8 @@ const HOME_ITEMS = [
   { id: 'garagem', cat: 'Área externa', nome: 'Garagem', preco: 30000, minLv: 1, desc: 'Garagem para a sua coleção de carros: depois dela dá para comprar outros modelos e escolher qual levar para a rua.' },
   { id: 'estatua', cat: 'Área externa', nome: 'Estátua sua no jardim', preco: 60000, minLv: 1, desc: 'Estátua de bronze erguendo o troféu, num pedestal com os seus títulos.' },
   { id: 'heliponto', cat: 'Área externa', nome: 'Heliponto', preco: 250000, minLv: 3, need: 'terreno1', desc: 'Heliponto com helicóptero no terreno: dá para ir aos torneios voando.' },
-  { id: 'jardim', cat: 'Área externa', nome: 'Jardim da frente', preco: 15000, desc: 'Canteiros de flores, arbustos podados, luzes no caminho e fonte (mansão).' },
-  { id: 'muro', cat: 'Área externa', nome: 'Muro em volta do terreno', preco: 12000, desc: 'Muro em todo o perímetro, com portão na frente.' },
+  { id: 'jardim', cat: 'Área externa', nome: 'Jardim da frente', preco: 15000, minLv: 1, desc: 'Canteiros de flores, arbustos podados, luzes no caminho e fonte (mansão).' },
+  { id: 'muro', cat: 'Área externa', nome: 'Muro em volta do terreno', preco: 12000, minLv: 1, desc: 'Muro em todo o perímetro, com portão na frente.' },
   { id: 'terreno1', cat: 'Área externa', nome: 'Terreno ampliado', preco: 60000, minLv: 1, desc: 'Compra os lotes vizinhos: o terreno fica 16 m mais largo.' },
   { id: 'terreno2', cat: 'Área externa', nome: 'Terreno ampliado II', preco: 160000, minLv: 3, need: 'terreno1', desc: 'Mais 24 m de terreno para os anexos e o jardim.' },
   { id: 'piscina1', cat: 'Piscina', nome: 'Piscina', preco: 20000, minLv: 1, desc: 'Piscina retangular no quintal (a casa com piscina já vem com ela).' },
@@ -1075,7 +1075,7 @@ const HOME_ITEMS = [
 const crHome = () => { const C = $s.CR; C.home = C.home || { wall: 0, floor: 0, items: {} }; const H = C.home; H.items = H.items || {};
   const lv = crInv('moradia'); if (lv >= 2) H.items.piscina1 = true; if (lv >= 3 && !H.cineGiven) { H.items.cinema = true; H.cineGiven = true; } return H; }; // (quem já tinha casa com piscina ou mansão continua com elas)
 const crHomeHas = id => !!crHome().items[id];
-const crHomeWhy = it => { const lv = crInv('moradia'), N = ['Casa', 'Apartamento na orla', 'Casa com piscina', 'Mansão']; if ((it.minLv || 0) > lv) return 'Precisa de ' + N[it.minLv] + ' (moradia)'; if (it.need && !crHomeHas(it.need)) return 'Precisa de ' + (HOME_ITEMS.find(x => x.id === it.need) || { nome: it.need }).nome; return ''; };
+const crHomeWhy = it => { const lv = crInv('moradia'), N = ['Apartamento', 'Casa na praia', 'Casa com piscina', 'Mansão']; if ((it.minLv || 0) > lv) return 'Precisa de ' + N[it.minLv] + ' (moradia)'; if (it.need && !crHomeHas(it.need)) return 'Precisa de ' + (HOME_ITEMS.find(x => x.id === it.need) || { nome: it.need }).nome; return ''; };
 function crHomeBuy(kind, id) {
   const C = $s.CR, H = crHome();
   if (kind === 'wall' || kind === 'floor') { const L = kind === 'wall' ? HOME_WALLS : HOME_FLOORS, i = +id, it = L[i]; if (!it) return; H.own = H.own || {}; const key = kind + i;
@@ -1802,7 +1802,7 @@ const INVEST = {
     { nome: 'Academia de base', preco: 420000, desc: 'Mais +20% de evolução, +1 de potencial e mensalidades dos alunos toda semana.', req: () => crTitlesAt(8) >= 1 ? '' : 'Precisa de um título do Mundial' },
   ] },
   moradia: { nome: 'Moradia', ic: '🏠', niveis: [
-    { nome: 'Apartamento na orla', preco: 18000, desc: '+2 de energia por semana (dorme perto da praia, menos trânsito).', req: () => '' },
+    { nome: 'Casa na praia', preco: 18000, desc: 'Sai do apartamento da cidade para uma casa de frente para o mar: +2 de energia por semana e espaço para piscina, quadra e garagem.', req: () => '' },
     { nome: 'Casa com piscina', preco: 140000, desc: '+4 de energia por semana e o humor do parceiro cai mais devagar (vocês treinam e descansam lá).', req: () => $s.CR.fama >= 25 ? '' : 'Precisa de 25 de fama' },
     { nome: 'Mansão com quadra particular', preco: 750000, desc: '+6 de energia por semana, +0,5 ponto de evolução por treino e +1 de fama por semana (todo mundo quer conhecer).', req: () => crTitlesAt(7) >= 1 ? '' : 'Precisa de um título de BT400 ou maior' },
   ] },
