@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import * as SkeletonUtils from 'three/examples/jsm/utils/SkeletonUtils.js';
 import { assetBuf } from '../assets';
-import { ACCESS, TOP_KINDS, BOT_KINDS, PATTERNS, G, KITS, V3, charById, clamp, effA, hScale, heightOf, nameOf, racketBonus, rand , lookExtras } from './00-base';
+import { ACCESS, TOP_KINDS, BOT_KINDS, PATTERNS, G, KITS, V3, charById, clamp, effA, hScale, heightOf, nameOf, racketBonus, rand , lookExtras, overall, proKit } from './00-base';
 import { S } from './01-estado';
 import { camera, canvasTex, col, mat, scene } from './02-render';
 import { ENV, sandH } from './03-cenario';
@@ -439,7 +439,7 @@ function dressSkin(p, root) {
   for (const n of HAIR_PARTS.concat(BEARDS, BEARDS.map(x => x + 'Edge'))) (parts[n] || []).forEach(o => tint(o.material, look.hair || '#2a1a0e', HAIR_BASE));
   const shirt = col(look.shirt || '#1f6fd1'), shorts = col(look.shorts || '#17324d');
   // estampa: a do uniforme próprio; os outros jogadores ganham uma (sempre a mesma para cada um) na cor do detalhe do time
-  const pat = look.pattern || ['liso', 'liso', 'listras', 'lateral', 'ombros', 'degrade', 'faixas', 'chevron', 'tresfaixas', 'faixaslado', 'gola', 'peito', 'geodegrade', 'pinceladas'][Math.floor(r(7) * 14)];
+  const pat = look.pattern || ['liso', 'liso', 'liso', 'liso', 'degrade', 'degrade', 'degrade', 'lateral', 'ombros', 'gola'][Math.floor(r(7) * 10)];
   TOPS_ALL.forEach(t => { const m = matOf('Top_' + t); if (m) { m.color.copy(shirt); patShirt(m, PATTERNS[pat] ? PATTERNS[pat].id : 0, col(look.shirt2 || look.trim || '#fbf6ea'), look.logo, look.logoCol || look.shirt2 || look.trim || '#fbf6ea', p.skin ? p.skin.mh : (root.userData.mh || 1.76), (p.skinU || (p.skinU = skinUniforms())).uSweat, p.skinU.uSway, swayRange(parts['Top_' + t][0], t === 'crop' || t === 'sbra' ? .4 : 1), FAB_ID[look.fab] || 0, look.logoPos); } });
   for (const [n, k] of [['Skirt', 1.3], ['SkirtS', 1], ['Shorts', .45], ['ShortS', .35], ['Bermuda', .5], ['Compress', .3], ['Legging', .3]]) (parts[n] || []).forEach(o => { swayCloth(o, p.skinU.uSway, k); o.material.userData.sw.uFab.value = FAB_ID[look.bfab] || 0; });
   for (const n of BOTS_ALL) if (matOf(n)) matOf(n).color.copy(dress && (n === 'Shorts' || n === 'Skirt') ? shirt : shorts);
@@ -618,7 +618,7 @@ function charLook(c, team, idx) {
   // não (o seu jogador da carreira escolhe)
   if (!c.fem && c.id !== 'crme' && !HEAD_CAP.has(c.id) && (look.cap || look.visor)) { let h = 0; for (const ch of String(c.id || c.name || '')) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
     const col = look.cap || look.visor; look.cap = look.cap && h % 4 === 0 ? look.cap : ''; look.visor = ''; if (!look.cap && !look.headband && h % 10 < 3) look.headband = col; }
-  const OF = c.look && c.look.outfit; // blusa, estampa, cores, parte de baixo e logo do patrocinador no lugar do uniforme da equipe
+  const OF = (c.look && c.look.outfit) || (c.id !== 'crme' && c.a && overall(c.a) >= 72 ? proKit(c) : null); // blusa (profissionais sem patrocínio próprio vestem uma marca, em tom único/degradê), estampa, cores, parte de baixo e logo do patrocinador no lugar do uniforme da equipe
   if (OF) { const T = TOP_KINDS[OF.top] || {}, B = BOT_KINDS[OF.bot] || {};
     Object.assign(look, { shirt: OF.c1, shirt2: OF.c2, pattern: OF.pat, top: T.g || OF.top, fab: T.f || '', bottom: B.g || OF.bot, bfab: B.f || '', shorts: OF.bc, logo: OF.logo || '', logoCol: OF.logoCol || '', logoPos: OF.logoPos || '' }); }
   // acessórios comprados (só a sua carreira tem look.acc): lente espelhada troca a cor da lente
