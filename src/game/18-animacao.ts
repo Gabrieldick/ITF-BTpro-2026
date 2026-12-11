@@ -195,7 +195,7 @@ function animateAthlete(p, dt) {
     // terminação no ritmo de cada golpe: depois do contato a pose anda mais devagar nos golpes grandes (rate < 1) e continua
     // depois do fim do golpe no jogo (p.tail, abaixo) — nada de voltar de uma vez para a espera
     if (p.swing.hit && p.contact && p.swCuId !== p.contact.hitId) { p.swCuId = p.contact.hitId; p.swCu = p.contact.u; }
-    const rate = tailRate(ak), cu = p.swing.hit ? (p.swCu ?? .45) : 1, au = swingU > cu ? Math.min(1, cu + (swingU - cu) * rate) : swingU;
+    const rate = tailRate(ak) * (/^(curta|toque)/.test(ak) ? .82 : 1), cu = p.swing.hit ? (p.swCu ?? .45) : 1, au = swingU > cu ? Math.min(1, cu + (swingU - cu) * rate) : swingU;
     poseAt(ACT[ak], uOf(ak), au, pose); p.animK = 'swing'; p.animU = au; p.animAk = ak; p.animMir = mirror;
     if (!p.swSty || swingU < (p.swU0 ?? 1) - .2 || p.swSty.ak !== ak) { p.swSty = pickStyle(ak, p.char) || {}; p.swSty.ak = ak; } p.swU0 = swingU; styleSwing(pose, ak, au, p.swSty);
     if (p.swing.hit) smFinish(p, ak, au, cu, pose);
@@ -330,8 +330,13 @@ function animateAthlete(p, dt) {
   const srvAir = p.jumpMode && p.jumpMode.serve && jy > .03 ? clamp(jy / .12, 0, 1) : 0; // saque no ar: as pernas empurraram, o quadril estende
   const crouch = pose.crouch * (1 - run * .6) * (1 - .8 * (p.rlx || 0)) * (1 - .9 * srvAir) + spLand * .24 + jumpCr + Math.abs(p.prep) * .05 + diveK * .42 + p.reachK * reachLow * .18 + (p.hgtK > 0 ? p.hgtK * .15 : p.hgtK * .1) + p.lowK * .11 * (1 - run * .5) + defLow;
   const crouchD = Math.min(.5, crouch) * (1 - .8 * tiltK); // deitado no peixinho: pernas esticadas · (no máximo agachamento fundo: o quadril nunca desce até a areia)
-  const lungeA = Math.max(Math.abs(pose.lunge), diveK * .95, p.reachK * .85), lungeS = p.reachK * .85 > Math.abs(pose.lunge) ? reachS : Math.sign(pose.lunge) || 1;
-  m.hips.position.set(lungeS * .2 * lungeA + reachS * p.reachK * .22 + (p.wsx || 0), Math.min(.92 - crouchD - .08 * lungeA, p.hipCap ?? 9) + (p.bobY || 0) - (p.dip || 0), -.05 * lungeA);
+  // lob pego na frente: também entra com a perna contrária (o passo cresce até o contato e volta na terminação)
+  const lobL = p.animK === 'swing' && p.animAk === 'lob' && !(p.jump > 0) && !p.dive && (p.lvzP ?? 0) < .8 ? Math.sin(Math.PI * clamp((p.animU || 0) / .85, 0, 1)) * .5 : 0, lgP = Math.max(Math.abs(pose.lunge), lobL);
+  const lungeA = Math.max(lgP, diveK * .95, p.reachK * .85), lungeS = p.reachK * .85 > lgP ? reachS : lobL > Math.abs(pose.lunge) ? (Math.sign(p.swing.side) || 1) : Math.sign(pose.lunge) || 1;
+  // curtas e aceleradas: a entrada é com a perna contrária ao lado da bola (forehand: o pé do lado sem raquete cruza à frente;
+  // backhand: o pé do lado da raquete) — base fechada, o peso vai para a frente na perna que entrou
+  const crossL = lgP > .05 && p.reachK * .85 <= lgP && diveK < .1 && /^(curta|toque|lob$|smash_lateral|smash_curto|smash_ventaglio)/.test(p.animAk || '') ? clamp(lgP / .4, 0, 1) : 0;
+  m.hips.position.set(lungeS * (.2 - .08 * crossL) * lungeA + reachS * p.reachK * .22 + (p.wsx || 0), Math.min(.92 - crouchD - .08 * lungeA, p.hipCap ?? 9) + (p.bobY || 0) - (p.dip || 0), -(.05 + .1 * crossL) * lungeA);
   const RD = p.ride; // em cima do skate/bike (modo livre): sentado no selim ou agachado na prancha
   if (RD && RD.k === 'swim') m.hips.position.set(0, .92, 0);
   else if (RD) { if (RD.k === 'bike') m.hips.position.set(0, .86 + (RD.stand || 0) * .12, .16 - (RD.stand || 0) * .1); else m.hips.position.set(0, .8 - RD.air * .14 + (RD.push || 0) * .04 * Math.sin(RD.ph * 2), 0); }
@@ -345,9 +350,9 @@ function animateAthlete(p, dt) {
   m.hips.position.x += clamp(-p.accR * .006, -.05, .05);
   // quadril dos golpes (hp): abre antes do tronco (o tronco é filho do quadril: tw é a torção do tronco sobre o quadril)
   p.hpY = (pose.hp || 0) + p.bhTw * .35;
-  m.hips.rotation.set(0, Math.cos(p.gait) * .11 * Math.max(run, p.rlx * .6) + p.hpY, Math.sin(p.gait) * .035 * Math.max(run, p.rlx * .6));
+  m.hips.rotation.set(0, Math.cos(p.gait) * .11 * Math.max(run, p.rlx * .6) + p.hpY - lungeS * .32 * crossL * lungeA, Math.sin(p.gait) * .035 * Math.max(run, p.rlx * .6));
   // com o corpo já de lado, o tronco torce menos (senão gira demais)
-  m.spine.rotation.set(-(pose.lean * (1 - .6 * p.rlx) + run * .17 + diveK * .75 + p.reachK * (.15 + reachLow * .35) + landK * .1 + (p.hgtK > 0 ? p.hgtK * .22 : p.hgtK * .12)) - accLean + Math.sin(p.breath * 1.9) * .012 * idle, pose.tw + p.bhTw * .65 + p.prep * .45 - Math.cos(p.gait) * .16 * Math.max(run, p.rlx * .6) * (1 - prA * .6), -pose.bend - Math.cos(p.gait) * .03 * run - accRoll - reachS * p.reachK * .32);
+  m.spine.rotation.set(-(pose.lean * (1 - .6 * p.rlx) + run * .17 + diveK * .75 + p.reachK * (.15 + reachLow * .35) + landK * .1 + crossL * lungeA * .14 + (p.hgtK > 0 ? p.hgtK * .22 : p.hgtK * .12)) - accLean + Math.sin(p.breath * 1.9) * .012 * idle, pose.tw + p.bhTw * .65 + p.prep * .45 - Math.cos(p.gait) * .16 * Math.max(run, p.rlx * .6) * (1 - prA * .6), -pose.bend - Math.cos(p.gait) * .03 * run - accRoll - reachS * p.reachK * .32);
   if (RD && RD.k === 'swim') m.spine.rotation.set(0, Math.sin(RD.ph) * .25, 0); // nadando: o tronco gira junto com a braçada
   else if (RD) { m.spine.rotation.x = RD.k === 'bike' ? -.5 + (RD.stand || 0) * .2 : -.22 - RD.air * .25; m.spine.rotation.z = RD.k === 'skate' ? 0 : -(RD.lean || 0) * .4; }
   _hq.copy(m.hips.quaternion).invert();
@@ -357,7 +362,7 @@ function animateAthlete(p, dt) {
   // Vale para qualquer direção, giro do corpo, golpe e afundo — o pé só se move dando passo, nunca desliza
   const cy = Math.cos(yaw), sy = Math.sin(yaw), mx = p.lefty ? -1 : 1, hs = Math.abs(m.group.scale.y) || 1;
   const lvx = cy * p.vel.x - sy * p.vel.z, lvz = sy * p.vel.x + cy * p.vel.z; // velocidade no espaço do jogador (m/s)
-  const fwd = -lvz, lvu = Math.abs(lvz) / (Math.hypot(lvx, lvz) || 1); // para a frente (m/s) · fração do movimento que é frente/trás
+  p.lvzP = lvz; const fwd = -lvz, lvu = Math.abs(lvz) / (Math.hypot(lvx, lvz) || 1); // para a frente (m/s) · fração do movimento que é frente/trás
   const toW = (lx, lz) => [p.pos.x + (cy * lx * mx + sy * lz) * hs, p.pos.z + (-sy * lx * mx + cy * lz) * hs];
   const toL = (w) => { const dx = (w[0] - p.pos.x) / hs, dz = (w[1] - p.pos.z) / hs; return [(cy * dx - sy * dz) * mx, sy * dx + cy * dz]; };
   const air = jy > .05;
@@ -397,7 +402,7 @@ function animateAthlete(p, dt) {
   // o pé pousa à frente de onde o corpo está indo (de lado bem mais: no deslocamento lateral a perna da frente abre primeiro
   // e o corpo vem atrás, sem o tronco passar dos pés)
   const shufK = clamp(Math.abs(lvx) / 1.4, 0, 1) * (1 - lvu);
-  const leadD = thrW * (.45 + .3 * shufK), thr = thrW / hs * (p.burst > 0 || (p.accF * p.accF + p.accR * p.accR > 30 && sp < 1.6) ? .6 : 1), stepDur = clamp(swF * Te, .12, .4), spn = Math.max(sp, .01);
+  const leadD = thrW * (.45 + .3 * shufK), thr = thrW / hs * (p.burst > 0 || (p.accF * p.accF + p.accR * p.accR > 30 && sp < 1.6) ? .6 : 1), stepDur = clamp(swF * Te, .12, .4) * (crossL > 0 ? 1.3 : 1), spn = Math.max(sp, .01);
   // corrida cruzada (de lado para trás ou lateral longa): pés perto da linha do corpo e o de trás cruza pela frente
   const crossK = clamp((Math.abs(lvx) - 1.8) / 1.5, 0, 1) * clamp(Math.abs(p.moveTurn || 0) / .6, 0, 1);
   // deslocamento lateral de jogo (sem cruzar): base mais aberta, os pés não se juntam
@@ -406,7 +411,8 @@ function animateAthlete(p, dt) {
   for (let i = 0; i < 2; i++) {
     const s = i ? 1 : -1;
     let fx = s * (1 - .7 * crossK) * (1 + .45 * shuf) * (.17 - .07 * p.rlx + (spLand * .21 + (spU >= 0 && spU < .45 ? .13 : 0)) * (1 - .45 * (p.diagK || 0)) + p.lowK * .07 * (1 - run)) * (pose.feet ?? 1), fz = Math.max(pose.stag || 0, (p.diagK || 0) * .9 * (1 - run)) * (s > 0 ? .36 : -.08); // stag: pé de trás (do lado da raquete) recuado
-    if (lungeA > .01) { if (s === lungeS) { fx = s * (.19 + .55 * lungeA); fz = -.28 * lungeA; } else fz = .12 * lungeA; }
+    if (lungeA > .01) { if (crossL > 0) { if (s === -lungeS) { fx = lungeS * (.04 + .22 * lungeA) * crossL + s * .19 * (1 - crossL); fz = -(.28 + .22 * crossL) * lungeA; } else { fx = s * (.19 + .12 * lungeA); fz = (.12 + .1 * crossL) * lungeA; } } // perna contrária cruza à frente
+      else if (s === lungeS) { fx = s * (.19 + .55 * lungeA); fz = -.28 * lungeA; } else fz = .12 * lungeA; }
     loc.push([fx + lvx / spn * mx * leadD / hs, fz + lvz / spn * leadD / hs]); // onde o pé deveria estar (local)
   }
   for (let i = 0; i < 2; i++) {
