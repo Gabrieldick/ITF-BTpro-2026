@@ -79,7 +79,7 @@ function wall(g, x0, z0, x1, z1, h, color, gaps = [], win = false) {
   const alongX = Math.abs(x1 - x0) >= Math.abs(z1 - z0), a0 = alongX ? Math.min(x0, x1) : Math.min(z0, z1), a1 = alongX ? Math.max(x0, x1) : Math.max(z0, z1), c = alongX ? z0 : x0, t = .18;
   const segs = []; let s = a0; gaps.slice().sort((p, q) => p[0] - q[0]).forEach(([g0, g1]) => { if (g0 > s) segs.push([s, g0]); s = Math.max(s, g1); }); if (s < a1) segs.push([s, a1]);
   segs.forEach(([p, q]) => { const L = q - p, m = (p + q) / 2; if (L < .05) return;
-    if (alongX) { box(g, L, h, t, m, h / 2, c, color); solid(p, c - t, q, c + t); } else { box(g, t, h, L, c, h / 2, m, color); solid(c - t, p, c + t, q); }
+    if (alongX) { box(g, L, h, t, m, h / 2, c, color); solid(p, c - t, q, c + t, h); } else { box(g, t, h, L, c, h / 2, m, color); solid(c - t, p, c + t, q, h); }
     if (win && L > 2.2) { const ww = Math.min(L - 1, 2.4); if (alongX) { box(g, ww, 1.1, .2, m, 1.55, c, '#9fd3f5', { transparent: true, opacity: .55, metalness: .3, roughness: .1, noShadow: true }); box(g, ww + .12, .08, .26, m, 1, c, '#ffffff', { noShadow: true }); }
       else { box(g, .2, 1.1, ww, c, 1.55, m, '#9fd3f5', { transparent: true, opacity: .55, metalness: .3, roughness: .1, noShadow: true }); box(g, .26, .08, ww + .12, c, 1, m, '#ffffff', { noShadow: true }); } } });
   gaps.forEach(([g0, g1]) => { const m = (g0 + g1) / 2, L = g1 - g0; if (alongX) box(g, L, .35, t, m, h - .175, c, color, { noShadow: true }); else box(g, t, .35, L, c, h - .175, m, color, { noShadow: true }); });
@@ -1895,7 +1895,7 @@ function tick(dt) {
   // colisão com as paredes e móveis (círculo contra caixas)
   const lx = human.pos.x - H0.x, lz = human.pos.z - H0.z, R = .32; let px = lx, pz = lz;
   const airY = LV.ride && LV.ride !== 'pe' ? (LV.jy || 0) : 0; // no pulo do skate/bike passa por cima do que é baixo
-  for (const [x0, z0, x1, z1, bh] of LV.boxes) { if (bh != null && airY > bh - .05) continue; const cx = Math.max(x0, Math.min(px, x1)), cz = Math.max(z0, Math.min(pz, z1)), dx = px - cx, dz = pz - cz, d = Math.hypot(dx, dz);
+  for (const [x0, z0, x1, z1, bh] of LV.boxes) { if (bh != null && airY > bh - .15) continue; const cx = Math.max(x0, Math.min(px, x1)), cz = Math.max(z0, Math.min(pz, z1)), dx = px - cx, dz = pz - cz, d = Math.hypot(dx, dz);
     if (d < R) { if (d > 1e-4) { px = cx + dx / d * R; pz = cz + dz / d * R; } else { px += R; } } }
   if (LV.ride === 'carro' && LV.roadR.length) { const d0 = roadDist(lx - LV.vel.x * dt, lz - LV.vel.z * dt), d1 = roadDist(px, pz); // o carro não sai da rua (fora dela, só volta para a rua)
     if (d1 > .6 && d1 > d0 - 1e-4) { px = lx - LV.vel.x * dt; pz = lz - LV.vel.z * dt; LV.vel.x *= -.2; LV.vel.z *= -.2; if (!LV.roadMsgT || LV.roadMsgT < performance.now()) { LV.roadMsgT = performance.now() + 4000; LV.msg('🚗 O carro só anda na rua.'); } } }
@@ -1991,12 +1991,12 @@ function cam(dt) {
   LV.jy = LV.jy || 0; LV.jv = LV.jv || 0;
   if (k[' '] && !LV.jHeld && LV.jy <= 0 && RK !== 'carro' && !LV.swim) { LV.jHeld = true;
     if (RK === 'pe') { human.jump = .55; human.jumpDur = .55; human.jumpH = .42; }
-    else { LV.jv = RK === 'skate' ? 4.6 : 4.1; LV.jy = .001; LV.trick = null;
+    else { LV.jv = LV.jv0 = (RK === 'skate' ? 4.6 : 4.1) + Math.min(1.5, sp * .16); LV.jy = .001; LV.trick = null;
       if (RK === 'skate' && sp > 1 && Math.random() < (LV.skc ? .85 : .6)) { LV.trick = ['kickflip', 'shove-it', 'heelflip', '360 flip', 'pop shove-it'][Math.floor(Math.random() * 5)]; LV.msg('🛹 ' + LV.trick + '!'); }
       else if (RK === 'skate') LV.trick = 'ollie'; } }
   if (!k[' ']) LV.jHeld = false;
   if (LV.jy > 0) { LV.jv -= 13 * dt; LV.jy += LV.jv * dt; if (LV.jy <= 0) { if (LV.skc && LV.trick && LV.trick !== 'ollie') LV.skc.n++; LV.jy = 0; LV.jv = 0; LV.trick = null; } }
-  const airT = LV.jy > 0 ? Math.min(1, LV.jy / .5) : 0, tAir = LV.jv ? 1 - (LV.jv + 4.6) / 9.2 : 0; // (0 → 1 do salto até o pouso)
+  const airT = LV.jy > 0 ? Math.min(1, LV.jy / .5) : 0, tAir = LV.jv ? 1 - (LV.jv + (LV.jv0 || 4.6)) / (2 * (LV.jv0 || 4.6)) : 0; // (0 → 1 do salto até o pouso)
   // veículos animados: rodas girando, pedalada no ritmo da velocidade, inclinação nas curvas, prancha girando nas manobras
   const yawRate = ((LV.yaw - (LV.lastYaw ?? LV.yaw) + Math.PI * 3) % (Math.PI * 2) - Math.PI) / Math.max(dt, 1e-3); LV.lastYaw = LV.yaw;
   LV.leanS = (LV.leanS || 0) + (Math.max(-1, Math.min(1, yawRate * sp * .08)) - (LV.leanS || 0)) * Math.min(1, dt * 6);
