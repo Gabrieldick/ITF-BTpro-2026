@@ -1471,6 +1471,14 @@ body.hub-page .mus-box { left: 12px; bottom: 44px; max-width: 226px; } /* no pé
 .lv-mis label input { width: auto; }
 #livreMap { position: absolute; right: 14px; bottom: 74px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, .7); box-shadow: 0 8px 24px rgba(0, 0, 0, .4); pointer-events: auto; cursor: zoom-in; }
 #livreMap.big { cursor: zoom-out; }
+.lv-bigclock { position: absolute; right: 14px; bottom: 294px; width: 214px; box-sizing: border-box; display: flex; align-items: baseline; justify-content: center; gap: 8px; padding: 6px 12px; border-radius: 14px; background: rgba(12, 18, 30, .62); color: #fff; box-shadow: 0 6px 18px rgba(0, 0, 0, .35); pointer-events: none; backdrop-filter: blur(4px); }
+.lv-bigclock:empty { display: none; }
+.lv-bigclock i { font-style: normal; font-size: 20px; }
+.lv-bigclock b { font-size: 28px; font-weight: 800; letter-spacing: 1px; font-variant-numeric: tabular-nums; }
+.lv-bigclock small { font-size: 12px; opacity: .8; }
+.lv-bigclock.night { background: rgba(20, 16, 48, .72); }
+.lv-bigclock.big { bottom: 564px; }
+@media (max-width: 700px) { .lv-bigclock, .lv-bigclock.big { bottom: auto; top: 128px; right: 8px; width: auto; padding: 4px 10px; } .lv-bigclock b { font-size: 20px; } }
 @media (max-width: 700px) { #livreMap { bottom: auto; top: 172px; right: 8px; } }
 #livreMap.big { border-radius: 16px; }
 
@@ -1518,7 +1526,7 @@ body.hub-page .mus-box { left: 12px; bottom: 44px; max-width: 226px; } /* no pé
 .lv-cal .lv-clock { display: block; font-style: normal; font-size: 11px; font-weight: 700; margin-top: 2px; white-space: nowrap; }
 
 /* modo foto */
-body.lv-photo #livreHud, body.lv-photo #livreMap, body.lv-photo .mus-box, body.lv-photo #friendsDock { display: none !important; }
+body.lv-photo #livreHud, body.lv-photo #livreMap, body.lv-photo #livreClock, body.lv-photo .mus-box, body.lv-photo #friendsDock { display: none !important; }
 #lvPhotoBar { position: fixed; left: 50%; bottom: 18px; transform: translateX(-50%); z-index: 45; background: rgba(8,14,30,.86); border-radius: 14px; padding: 10px 14px; color: #fff; display: grid; gap: 8px; max-width: calc(100vw - 32px); }
 #lvPhotoBar[hidden] { display: none; }
 #lvPhotoBar .ph-top { font-size: 13px; opacity: .85; }

@@ -53,6 +53,7 @@ function realNet(g, x, z, w, along, brand, bg = '#111214', fg = '#ffffff') {
   banner(o, brand || 'Beach Tennis', 0, 1.74, .005, w, .12, bg, fg); banner(o, brand || 'Beach Tennis', 0, 1.74, -.005, w, .12, bg, fg, Math.PI);
   box(o, w, .02, .02, 0, .85, 0, '#ffffff');
 }
+const shoreZ = x => x > 136 && x < 264 ? -86 : -62; // onde começa o mar (a areia é mais estreita; na ponta das quadras da orla vai mais longe)
 function dyn2(sp, o) { o.userData.dyn = true; sp.add(o); return o; }
 function blocked(x, z, m = 0) { return LV.boxes.some(([x0, z0, x1, z1]) => x > x0 - m && x < x1 + m && z > z0 - m && z < z1 + m); }
 function solid(x0, z0, x1, z1, h?) { const a = Math.min(x0, x1), b = Math.min(z0, z1), c = Math.max(x0, x1), d = Math.max(z0, z1), L = LV.lastBox; // h: altura (obstáculo baixo: dá para pular por cima de skate/bike)
@@ -398,10 +399,10 @@ function city(g, sp) {
     spot(sp, 'orla', VX, VZ + 6, 'Quadras da Orla', 'Jogar com a galera (desafio)');
   }
   // praia: guarda-sóis com gente tomando sol, gente na água, frescobol
-  for (let k = 0; k < 34; k++) { const bx = -50 + R() * 330, bz = -48 - R() * 34; if (bx > VX - 56 && bx < VX + 56 && bz > VZ - 52) continue; if (blocked(bx, bz, 2)) continue;
+  for (let k = 0; k < 34; k++) { const bx = -50 + R() * 330, bz = -30 - R() * 26; if (bx > VX - 56 && bx < VX + 56 && bz > VZ - 52) continue; if (blocked(bx, bz, 2)) continue;
     if (k % 3 === 0) umbrella(g, bx, bz, FAN_COLS[k % FAN_COLS.length]); sunbather(g, bx + 1.2, bz + .6, R() * .6 - .3, k); }
-  for (let k = 0; k < 16; k++) { const f = fan(g, -50 + R() * 330, -89.5 - R() * 5, R() * 6.28, 120 + k, false); f.position.y = -.55 - R() * .3; } // na água
-  for (let k = 0; k < 5; k++) { const fx = -40 + k * 60 + R() * 20, fz = -70 + R() * 10; if (fx > VX - 56 && fx < VX + 56) continue;
+  for (let k = 0; k < 16; k++) { const fx0 = -50 + R() * 330, f = fan(g, fx0, shoreZ(fx0) - 3.5 - R() * 5, R() * 6.28, 120 + k, false); f.position.y = -.55 - R() * .3; } // na água
+  for (let k = 0; k < 5; k++) { const fx = -40 + k * 60 + R() * 20, fz = -44 + R() * 10; if (fx > VX - 56 && fx < VX + 56) continue;
     const a = dyn(fan(new THREE.Group(), fx - 3, fz, -Math.PI / 2, 140 + k, false)), b = dyn(fan(new THREE.Group(), fx + 3, fz, Math.PI / 2, 150 + k, false));
     LV.npcs.push({ kind: 'fresco', a, b, x: fx, ph: R() * 6 }); }
   // calçadas: gente caminhando (algumas com raqueteira), carros passando na rua
@@ -1275,6 +1276,11 @@ function* buildGen() {
   // horizonte: areia e terreno até longe (sem emenda com o cenário da quadra), a rua principal segue até sumir, morros ao fundo
   box(g, 2400, .2, 896, 100, -.085, 362, '#dccb9f', { noShadow: true }); // (acima do nível do mar da cena: senão a água aparecia por cima do terreno longe da praia) box(g, 2400, .06, 8, 100, .02, 24, '#3a3f47', { noShadow: true }); box(g, 2400, .06, 8, 100, .015, 64, '#3a3f47', { noShadow: true });
   for (let i = 0; i < 9; i++) { const h = new THREE.Mesh(new THREE.ConeGeometry(70 + (i % 3) * 25, 40 + (i % 4) * 14, 7), mat(['#6f9b6a', '#5e8a5c', '#7aa673'][i % 3])); h.position.set(-600 + i * 170, 10, 420 + (i % 2) * 60); g.add(h); }
+  { const wm = mat('#2f8fb8', { transparent: true, opacity: .93, roughness: .15, metalness: .1 }), fm = mat('#f4fbff', { transparent: true, opacity: .75 }); // mar mais perto (faixa de areia menor)
+    [[-700, 136], [264, 900]].forEach(([a, b]) => { const w = new THREE.Mesh(new THREE.PlaneGeometry(b - a, 140), wm); w.rotation.x = -Math.PI / 2; w.position.set((a + b) / 2, .035, -62 - 70); g.add(w);
+      const f = new THREE.Mesh(new THREE.PlaneGeometry(b - a, .7), fm); f.rotation.x = -Math.PI / 2; f.position.set((a + b) / 2, .045, -62); g.add(f); LV.foam = (LV.foam || []).concat(f); });
+    const sd = new THREE.Mesh(new THREE.PlaneGeometry(128, 24), wm); sd.rotation.x = -Math.PI / 2; sd.position.set(200, .035, -98); g.add(sd);
+    [136, 264].forEach(x => { const f = new THREE.Mesh(new THREE.PlaneGeometry(.7, 24), fm); f.rotation.x = -Math.PI / 2; f.position.set(x, .045, -74); g.add(f); }); }
   yield; solid(-60, -97, 290, -96); // dá para entrar no mar (até onde dá pé)
   // beira do mar (o mar é o da cena, o mesmo da quadra: some a emenda com o local do torneio)
   const HM = crHome(), hv = id => crHomeHas(id) && !(HM.hide || {})[id], ext = (crHomeHas('terreno1') ? 16 : 0) + (crHomeHas('terreno2') ? 24 : 0); // (terreno ampliado: cresce para a esquerda)
@@ -1839,7 +1845,10 @@ function clkTick(dt) {
   if (m0 < 23 * 60 && c.m >= 23 * 60) LV.msg('🌙 Já são 23h. Hora de ir para a cama (ou o dia termina de qualquer jeito à meia-noite).');
   if (m0 < 18 * 60 && c.m >= 18 * 60) LV.msg('🌇 O sol está se pondo. À noite as praças acendem os refletores.');
   dnApply(true);
-  if ((DN.clkT -= dt) <= 0) { DN.clkT = .5; const el = document.querySelector('#livreHud .lv-clock'); if (el) { const h = Math.floor(c.m / 60), mi = Math.floor(c.m % 60); el.textContent = (dnK().n > .5 ? '🌙 ' : dnK().d > .3 ? '🌇 ' : '☀️ ') + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'); } }
+  if ((DN.clkT -= dt) <= 0) { DN.clkT = .5; const el = document.querySelector('#livreHud .lv-clock'); if (el) { const h = Math.floor(c.m / 60), mi = Math.floor(c.m % 60); el.textContent = (dnK().n > .5 ? '🌙 ' : dnK().d > .3 ? '🌇 ' : '☀️ ') + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0'); }
+    const bc = document.getElementById('livreClock'); if (bc) { const h = Math.floor(c.m / 60), mi = Math.floor(c.m % 60), n = dnK().n > .5, d = !n && dnK().d > .3;
+      bc.innerHTML = '<i>' + (n ? '🌙' : d ? '🌇' : '☀️') + '</i><b>' + String(h).padStart(2, '0') + ':' + String(mi).padStart(2, '0') + '</b><small>' + (h < 5 ? 'madrugada' : h < 12 ? 'manhã' : h < 18 ? 'tarde' : 'noite') + '</small>';
+      bc.classList.toggle('big', !!MM.big); bc.classList.toggle('night', n); } }
 }
 // ---------- dicas contextuais: aparecem uma vez (por carreira) quando algo novo fica disponível ----------
 const TIPS = [
@@ -1899,7 +1908,7 @@ function tick(dt) {
     if (d < R) { if (d > 1e-4) { px = cx + dx / d * R; pz = cz + dz / d * R; } else { px += R; } } }
   if (LV.ride === 'carro' && LV.roadR.length) { const d0 = roadDist(lx - LV.vel.x * dt, lz - LV.vel.z * dt), d1 = roadDist(px, pz); // o carro não sai da rua (fora dela, só volta para a rua)
     if (d1 > .6 && d1 > d0 - 1e-4) { px = lx - LV.vel.x * dt; pz = lz - LV.vel.z * dt; LV.vel.x *= -.2; LV.vel.z *= -.2; if (!LV.roadMsgT || LV.roadMsgT < performance.now()) { LV.roadMsgT = performance.now() + 4000; LV.msg('🚗 O carro só anda na rua.'); } } }
-  if (LV.ride && LV.ride !== 'pe') { const wet = (x, z) => z < -86.5 || (LV.pool && x > LV.pool[0] - .3 && x < LV.pool[2] + .3 && z > LV.pool[1] - .3 && z < LV.pool[3] + .3);
+  if (LV.ride && LV.ride !== 'pe') { const wet = (x, z) => z < shoreZ(x) - .5 || (LV.pool && x > LV.pool[0] - .3 && x < LV.pool[2] + .3 && z > LV.pool[1] - .3 && z < LV.pool[3] + .3);
     if (wet(px, pz) && !wet(lx - LV.vel.x * dt, lz - LV.vel.z * dt)) { px = lx - LV.vel.x * dt; pz = lz - LV.vel.z * dt; LV.vel.set(0, 0, 0); if (!LV.wetMsgT || LV.wetMsgT < performance.now()) { LV.wetMsgT = performance.now() + 4000; LV.msg('🌊 Desça do ' + ({ skate: 'skate', bike: 'bike', carro: 'carro' }[LV.ride]) + ' (V) para entrar na água.'); } } }
   human.pos.x = H0.x + px; human.pos.z = H0.z + pz; LV.gy = LV.swim ? 0 : groundY(px, pz);
   // para onde o corpo olha: para onde anda
@@ -1922,7 +1931,7 @@ function tick(dt) {
     if (LV.nearGiver) near = { id: 'giver' };
     else { let nd2 = 1.5; for (const n of LV.npcs || []) { if (n.kind !== 'walk') continue; const d = Math.hypot(px - n.o.position.x, pz - n.o.position.z); if (d < nd2) { nd2 = d; LV.nearNpc = n; } } if (LV.nearNpc) near = { id: 'npc' }; } }
   (LV.givers || []).forEach(G => { if (G.mk.visible) G.mk.position.y = 2.45 + Math.sin(performance.now() / 300) * .08; const d = Math.hypot(px - G.x, pz - G.z); if (d < 6) G.o.rotation.y = Math.atan2(px - G.x, pz - G.z); });
-  if (LV.swim && pz < -87) missionEvent('swim', { dt });
+  if (LV.swim && pz < shoreZ(px) - 1) missionEvent('swim', { dt });
   for (const pl of LV.plazas || []) if (Math.abs(px - pl.x) < pl.w / 2 && Math.abs(pz - pl.z) < pl.d / 2) { if (LV.inPlaza !== pl.id) { LV.inPlaza = pl.id; missionEvent('visit', { id: pl.id }); } break; } else if (LV.inPlaza === pl.id) LV.inPlaza = null;
   for (const D of LV.doors || []) { const want = Math.hypot(px - D.cx, pz - D.cz) < 2.3 || (LV.pets || []).some(q => Math.hypot(q.x - D.cx, q.z - D.cz) < 1.2) ? 1 : 0; D.open += (want - D.open) * Math.min(1, dt * 5); D.piv.rotation.y = -D.sign * D.open * 1.6; }
   // pets: o cachorro segue a uns 1,5 m (se não mandou ficar); o gato passeia pela casa e pelo quintal. Na água eles nadam
@@ -1934,7 +1943,7 @@ function tick(dt) {
     const d = Math.hypot(tx2 - P2.x, tz2 - P2.z), keep = P2.follow ? 1.6 : .2, moving = d > keep;
     if (moving) { const sp2 = Math.min(d - keep, (P2.follow ? (d > 8 ? 9 : 4.2) : 1.2) * dt); P2.x += (tx2 - P2.x) / d * sp2; P2.z += (tz2 - P2.z) / d * sp2; const want = Math.atan2(-(tx2 - P2.x), -(tz2 - P2.z)); let dy = want - P2.o.rotation.y; dy = Math.atan2(Math.sin(dy), Math.cos(dy)); P2.o.rotation.y += dy * Math.min(1, dt * 8); }
     if (P2.follow && d > 40) { P2.x = px + 1; P2.z = pz + 1; }
-    const pl = LV.pool, wet = (pl && P2.x > pl[0] && P2.x < pl[2] && P2.z > pl[1] && P2.z < pl[3]) || P2.z < -87, tt = performance.now() / 1000;
+    const pl = LV.pool, wet = (pl && P2.x > pl[0] && P2.x < pl[2] && P2.z > pl[1] && P2.z < pl[3]) || P2.z < shoreZ(P2.x) - 1, tt = performance.now() / 1000;
     P2.jump = Math.max(0, P2.jump - dt * 1.5);
     P2.o.position.set(P2.x, wet ? -.33 + Math.sin(tt * 3) * .02 : Math.abs(Math.sin(P2.jump * 9)) * .25 * P2.jump, P2.z); P2.o.rotation.x = wet ? -.25 : 0;
     P2.o.userData.legs.forEach((l, i) => { l.rotation.x = wet ? Math.sin(tt * 9 + i * 1.6) * .9 : moving ? Math.sin(tt * 12 + (i % 2 ? Math.PI : 0) + (i > 1 ? Math.PI : 0)) * .5 : 0; }); // nadando: patinha; andando: passos
@@ -1942,7 +1951,7 @@ function tick(dt) {
     if (!near && Math.hypot(px - P2.x, pz - P2.z) < 1.4) { near = { id: 'pet' }; LV.nearPet = P2; }
   }
   // nadar: na piscina ou no mar (onde não dá pé, o corpo afunda até o peito)
-  { const pl = LV.pool, inPool = pl && px > pl[0] && px < pl[2] && pz > pl[1] && pz < pl[3], sea = Math.max(0, Math.min(1, (-86 - pz) / 6));
+  { const pl = LV.pool, inPool = pl && px > pl[0] && px < pl[2] && pz > pl[1] && pz < pl[3], sea = Math.max(0, Math.min(1, (shoreZ(px) - pz) / 6));
     const want = inPool || sea > .5 ? 0 : sea > 0 ? -.6 * sea : 0; human.liftY = (human.liftY || 0) + (want - (human.liftY || 0)) * Math.min(1, dt * 5); LV.swim = inPool || sea > .5; }
   if (LV.arrow) { LV.arrow.rotation.y += dt * 2; LV.arrow.position.y = 4.2 + Math.sin(performance.now() / 300) * .25; }
   if ((near && near.id) !== (LV.near && LV.near.id)) { LV.near = near; prompt(); } else LV.near = near;
@@ -2256,7 +2265,7 @@ function minimap() {
   const T = (wx, wz) => { const dx = wx - cxw, dz = wz - czw; return [W / 2 + (dx * rx + dz * rz) * sc, H / 2 - (dx * fx + dz * fz) * sc]; };
   const poly = (x0, z0, x1, z1, c) => { const a = [T(x0, z0), T(x1, z0), T(x1, z1), T(x0, z1)]; x.beginPath(); x.moveTo(a[0][0], a[0][1]); for (let i = 1; i < 4; i++) x.lineTo(a[i][0], a[i][1]); x.closePath(); x.fillStyle = c; x.fill(); };
   x.fillStyle = '#e8dcbc'; x.fillRect(0, 0, W, H);
-  poly(-2000, -2000, 2000, -87, '#4aa8d8'); poly(-2000, -87, 2000, 12, '#f3ead2');
+  poly(-2000, -2000, 2000, -87, '#4aa8d8'); poly(-2000, -87, 2000, 12, '#f3ead2'); poly(-2000, -87, 136, -62, '#4aa8d8'); poly(264, -87, 2000, -62, '#4aa8d8');
   [24, 64, 124, 192].forEach(z => poly(-260, z - 4, 482, z + 4, '#5b6170')); [-165, 385].forEach(vx => poly(vx - 4, 24, vx + 4, 192, '#5b6170'));
   (LV.xRoads || []).forEach(([vx, a, b]) => poly(vx - 4, a, vx + 4, b, '#5b6170'));
   [[-55, 24, 192], [25, 24, 64], [88, 24, 192], [290, 128, 188]].forEach(([vx, a, b]) => poly(vx - 4, a, vx + 4, b, '#5b6170'));
@@ -2294,7 +2303,7 @@ function hud(on) {
     el.innerHTML = '<div class="lv-top"><div class="lv-stat"><div class="lv-cal"><small></small><b></b><span></span><em class="lv-clock"></em></div><div class="lv-info"><b class="lv-where"></b><div class="lv-week"></div><div class="lv-next"></div></div><div id="livreGo" class="lv-go" hidden title="Direção da sua quadra"><i>➤</i><small>sua quadra</small><b></b></div></div>'
       + '<div class="lv-res"><div class="lv-k lv-en" title="Energia"><span class="lv-ico">⚡</span><span class="lv-bar"><i></i></span><b></b><em class="lv-dl"></em></div><div class="lv-k lv-mo" title="Dinheiro"><span class="lv-ico">💰</span><b></b><em class="lv-dl"></em></div></div>'
       + '<div class="lv-btns"><button type="button" class="ghost sm" id="livreMis" title="Missões (M)">📋 <span></span></button><button type="button" class="ghost sm" id="livrePhoto" title="Modo foto (F)">📸</button><button type="button" class="ghost sm" id="livreCfg" title="Configurações">⚙️</button><button type="button" class="ghost sm" id="livreExit">Voltar à carreira (Esc)</button></div></div>'
-      + '<div id="livrePrompt" class="lv-prompt" hidden><kbd>E</kbd><span></span></div><div id="livreMsg" class="lv-msg" hidden></div>'
+      + '<div id="livreClock" class="lv-bigclock" title="Horário do dia"></div><div id="livrePrompt" class="lv-prompt" hidden><kbd>E</kbd><span></span></div><div id="livreMsg" class="lv-msg" hidden></div>'
       + '<div class="lv-help">WASD: andar · Shift: correr · E: interagir · V: skate/bike/carro · M: missões · arrastar: girar · rodinha: zoom · clique da rodinha arrastando: girar e inclinar · Z/X: zoom · T/G: inclinação</div>'
       + '<div class="lv-joy" id="livreJoy"><i></i></div><button type="button" class="lv-act" id="livreAct">E</button>';
     document.body.appendChild(el);
