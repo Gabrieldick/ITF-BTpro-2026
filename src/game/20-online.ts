@@ -52,8 +52,15 @@ try { ON.name = localStorage.getItem('pdo-online-name') || ''; } catch (e) {}
 // ---------- telas ----------
 function showPart(part) {
   el.menu.hidden = true; $('online').hidden = false;
-  $('onStart').hidden = part !== 'onStart'; $('onRoom').hidden = part !== 'onRoom';
+  $('onStart').hidden = part !== 'onStart'; $('onRoom').hidden = part !== 'onRoom'; $('onGate').hidden = part !== 'onGate';
+  $('onCfgBtn').hidden = part === 'onGate';
 }
+// online só com conta: sem login, mostra o convite para criar a conta (e bloqueia sala, código e fila)
+const needAcct = () => { if (CL.sess) return false; showPart('onGate'); msg(''); return true; };
+const gateAcct = up => { closeOnline(); CL.mode = up ? 'up' : 'in'; CL.msg = ''; $('btnAcct').click(); };
+$('onGateUp').addEventListener('click', () => gateAcct(true));
+$('onGateIn').addEventListener('click', () => gateAcct(false));
+$('onGateBack').addEventListener('click', () => closeOnline());
 function msg(text, ok) { const m = $('onMsg'); m.textContent = text || ''; m.hidden = !text; m.classList.toggle('ok', !!ok); }
 function chipStatus() {
   const chip = $('netChip'); if (!chip) return;
@@ -103,6 +110,7 @@ const escHtml = t => String(t).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&
 function openOnline() {
   ac(); readMenu(); // usa o que está marcado no menu (games, dificuldade, jogadores)
   msg('');
+  if (!NET.role && needAcct()) return;
   if (NET.role) { showPart('onRoom'); renderRoom(true); } else { showPart('onStart'); $('onName').value = ON.name; setTimeout(() => { if (!$('onCode').closest('[hidden]')) $('onCode').focus(); }, 0); }
   if (!QQ.on) { qFill(); qLoadCloud(); } // carreiras da conta (nuvem) para a fila
   if (!NET.role) { renderRoomList(); rlChannel().catch(() => { RL.state = 'erro'; renderRoomList(); }); }
@@ -166,6 +174,7 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const myUid = () => { try { return CL.sess ? String(JSON.parse(atob(CL.sess.at.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || '') : ''; } catch (e) { return ''; } };
 const sU = u => typeof u === 'string' && UUID_RE.test(u) ? u : '';
 async function createRoom() {
+  if (needAcct()) return;
   if (NET.role) return;
   const name = myName();
   $('onCreate').disabled = true; msg('Criando a sala…', true);
@@ -517,6 +526,7 @@ function champResult() {
 
 // ---------- convidado ----------
 async function joinRoom() {
+  if (needAcct()) return;
   if (NET.role || $('onJoin').disabled) return; // já conectando (Enter de novo abria uma segunda conexão)
   const code = ($('onCode').value || '').toUpperCase().replace(/[^A-Z0-9]/g, '');
   if (code.length !== 5) { msg('O código tem 5 letras/números.'); return; }
@@ -827,7 +837,14 @@ NET.rateInfo = () => {
   const keys = L.mode === 'simples' ? ['A1', 'B1'] : SEAT_KEYS, mine = mySeat[0];
   const mates = [], opps = []; let oppCpu = 0;
   keys.forEach(k => { if (k === mySeat) return; const id = L.seats[k], u = id ? uOf(id) : ''; if (k[0] === mine) { if (u) mates.push(u); } else if (u) opps.push(u); else if (!id) oppCpu++; });
-  return { mates, opps, oppCpu, cpuLv: L.cpuLv || 3 };
+  // nível (overall) dos personagens usados em cada lado, contando os da CPU: vencer com time mais fraco vale mais
+  const ovrOf = k => { const id = L.seats[k]; let c = null;
+    if (id) { const m = (L.members || []).find(x => x.id === id); if (m) c = charById(m.cc ? m.cc.id : m.pick); }
+    else if (L.cpu && L.cpu[k]) c = charById(L.cpu[k]);
+    try { return c && c.a ? overall(c.a) : 0; } catch (e) { return 0; } };
+  const avg = side => { const v = keys.filter(k => k[0] === side).map(ovrOf).filter(x => x > 0); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length) : 0; };
+  const myOvr = avg(mine), oppOvr = avg(mine === 'A' ? 'B' : 'A');
+  return { mates, opps, oppCpu, cpuLv: L.cpuLv || 3, myOvr, oppOvr };
 };
 NET.caosUse = () => { if (NET.role === 'guest' && ON.inMatch) send(['pw']); }; // modo Caos: pede ao anfitrião para usar o seu poder
 
@@ -1042,6 +1059,7 @@ async function qLoadCloud() {
 }
 function qSave() { QPREF = { cat: $('onQCat').value, pick: $('onQPick').value, rk: $('onQRk').value, cpu: $('onQCpu').checked }; try { localStorage.setItem('pdo-fila', JSON.stringify(QPREF)); } catch (e) {} }
 async function queueStart() {
+  if (needAcct()) return;
   if (QQ.on || NET.role) return;
   qSave(); if (!QPREF.pick) return;
   // personagem da carreira: vai para a sala pelo mesmo caminho do "Usar" da sala (o anfitrião confere os valores)

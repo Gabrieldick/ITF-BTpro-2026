@@ -1598,3 +1598,9 @@ body.hero-menu #menu[data-step="home"] .tiles { align-items: stretch; } body.her
 .cl-why i { font-style: normal; width: 20px; flex: none; text-align: center; }
 
 .pts-up { color: #9be15d; } .pts-dn { color: #ff7b7b; } .am-pts { margin-left: 4px; }
+
+/* online sem conta */
+.on-gate { display: grid; gap: 10px; padding: 14px 16px; border-radius: 8px; background: linear-gradient(135deg, rgba(30, 139, 255, .18), rgba(155, 225, 93, .1)); border: 1px solid rgba(120, 170, 255, .3); }
+.on-gate[hidden] { display: none; }
+.on-gate b { font: 800 18px var(--f-ui); letter-spacing: .03em; }
+.on-gate p { margin: 0; font: 15px/1.45 var(--f-ui-body); opacity: .92; }

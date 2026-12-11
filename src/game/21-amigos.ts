@@ -74,10 +74,10 @@ async function ratePts(o) {
   if (!CL.sess) { o.addLine('<p class="cr-note am-xpline">🏅 Entre na sua conta para valer pontos no ranking online.</p>'); return; }
   const cpu = info.opps.length ? 0 : info.oppCpu ? info.cpuLv : 0; if (!info.opps.length && !cpu) return;
   try {
-    const r = await sbRest('rpc/rate_match', { method: 'POST', body: JSON.stringify({ won: !!o.won, opps: info.opps, cpu_lv: cpu }) }), t = Array.isArray(r) ? r[0] : r;
+    const r = await sbRest('rpc/rate_match', { method: 'POST', body: JSON.stringify({ won: !!o.won, opps: info.opps, cpu_lv: cpu, ovr_diff: info.myOvr && info.oppOvr ? info.myOvr - info.oppOvr : 0 }) }), t = Array.isArray(r) ? r[0] : r;
     if (!t || typeof t.rating !== 'number') return; AM.pts = t.rating; render();
     const d = t.delta | 0;
-    o.addLine('<p class="cr-note am-xpline">🏅 ' + (d > 0 ? '<b class="pts-up">+' + d + '</b>' : d < 0 ? '<b class="pts-dn">' + d + '</b>' : '±0') + ' pontos no online · agora ' + t.rating + (cpu ? ' (contra a CPU vale pouco)' : '') + '</p>');
+    o.addLine('<p class="cr-note am-xpline">🏅 ' + (d > 0 ? '<b class="pts-up">+' + d + '</b>' : d < 0 ? '<b class="pts-dn">' + d + '</b>' : '±0') + ' pontos no online · agora ' + t.rating + (info.myOvr && info.oppOvr ? ' · seus jogadores ' + info.myOvr + ' × ' + info.oppOvr + ' deles' : '') + (cpu ? ' (contra a CPU vale pouco)' : '') + '</p>');
   } catch (e) { if (!/rate_match|function|rating/i.test(e.message || '')) o.addLine('<p class="cr-note am-xpline">🏅 Não deu para registrar os pontos desta partida.</p>'); }
 }
 const clampN = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -303,7 +303,7 @@ function rankHTML() {
     }).join('') + '</div>' + (me < 0 ? '<p class="am-note">Você ainda não está entre os 50 primeiros.</p>' : '');
   }
   return '<div class="am-chathead"><button type="button" class="ghost sm" data-am="back">‹ Amigos</button><b>🏆 Ranking global</b></div><p class="am-note">Todas as contas do jogo, não só os seus amigos.</p><div class="am-row am-rktabs">' + tabs + '</div>'
-    + '<p class="am-note">' + (RK.tab === 'pontos' ? 'Todo mundo começa com 1000. Vencer dá pontos e perder tira: ganhar de quem tem mais pontos vale mais, e perder para quem tem mais pontos tira menos.' : RK.tab === 'nivel' ? 'Quem tem mais XP no online.' : 'Ordenado pelo saldo (vitórias − derrotas) ' + (RK.tab === 'semana' ? 'desta semana (zera na segunda).' : 'de todos os tempos.')) + '</p>' + b;
+    + '<p class="am-note">' + (RK.tab === 'pontos' ? 'Todo mundo começa com 1000. Vencer dá pontos e perder tira: ganhar de quem tem mais pontos, ou usando jogadores de overall menor, vale mais; perder para quem é mais forte tira menos.' : RK.tab === 'nivel' ? 'Quem tem mais XP no online.' : 'Ordenado pelo saldo (vitórias − derrotas) ' + (RK.tab === 'semana' ? 'desta semana (zera na segunda).' : 'de todos os tempos.')) + '</p>' + b;
 }
 
 function render() {

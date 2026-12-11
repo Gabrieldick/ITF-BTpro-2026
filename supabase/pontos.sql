@@ -8,8 +8,11 @@ alter table public.profiles add column if not exists rated_at timestamptz;
 create index if not exists profiles_rating_idx on public.profiles (rating desc);
 
 -- won: se você ganhou; opps: contas dos adversários (as que têm conta); cpu_lv: nível da CPU quando o adversário
--- é só a CPU (vale pouco). Devolve a sua pontuação nova e quanto mudou.
-create or replace function public.rate_match(won boolean, opps uuid[], cpu_lv integer default 0)
+-- é só a CPU (vale pouco); ovr_diff: overall médio dos SEUS personagens menos o dos personagens deles (cada ponto
+-- de overall conta como 12 pontos de ranking: vencer com time mais fraco vale mais, com time mais forte vale menos).
+-- Devolve a sua pontuação nova e quanto mudou.
+drop function if exists public.rate_match(boolean, uuid[], integer);
+create or replace function public.rate_match(won boolean, opps uuid[], cpu_lv integer default 0, ovr_diff integer default 0)
 returns table (rating integer, delta integer)
 language plpgsql security definer set search_path = public as $$
 #variable_conflict use_column
@@ -25,7 +28,7 @@ begin
   else
     k := case when n < 20 then 40 else 24 end; -- as primeiras 20 partidas mexem mais (acha o seu nível mais rápido)
   end if;
-  e := 1 / (1 + power(10, (ro - r) / 400.0));
+  e := 1 / (1 + power(10, (ro - r - 12 * greatest(-40, least(40, coalesce(ovr_diff, 0)))) / 400.0));
   d := round(k * ((case when won then 1 else 0 end) - e));
   if won and d < 1 then d := 1; end if;
   if not won and d > -1 then d := -1; end if;
@@ -33,5 +36,5 @@ begin
   where p.user_id = me returning p.rating into r;
   return query select r, d;
 end $$;
-revoke all on function public.rate_match(boolean, uuid[], integer) from public, anon;
-grant execute on function public.rate_match(boolean, uuid[], integer) to authenticated;
+revoke all on function public.rate_match(boolean, uuid[], integer, integer) from public, anon;
+grant execute on function public.rate_match(boolean, uuid[], integer, integer) to authenticated;
