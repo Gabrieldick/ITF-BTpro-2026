@@ -532,8 +532,8 @@ function drillNext() {
   S.mode = 'rally'; S.lastTeam = 1; S.hitId++; S.rally = 1; ball.gk = 1; ball.cx = ball.cz = 0; ball.oppMiss = 0; ball.finisher = false; ball.threat = 0; d.lastR = null;
   human.swing.t = -1; human.charging = false; human.dive = null; human.diveRec = 0;
   // cada treino tem sua faixa da quadra (z mín, z máx, onde começa); a bola sempre vem para dentro dela
-  const zone = { curtas: [3.5, 6.5, 5], defesa: [4, 6.5, 5.8], smash: [2.4, 5.2, 3.2], buscar: [1, 2.6, 2] }[st];
-  const z0 = { curtas: [3.5, 6.5, 5], defesa: [4, 6.5, 5.8], smash: [2.4, 5.2, 3.2] }[D.seq[0]];
+  const zone = { curtas: [1.3, 3.3, 4.6], defesa: [4, 6.5, 5.8], smash: [2.4, 5.2, 3.2], buscar: [1, 2.6, 2] }[st];
+  const z0 = { curtas: [1.3, 3.3, 4.6], defesa: [4, 6.5, 5.8], smash: [2.4, 5.2, 3.2] }[D.seq[0]];
   if (D.seq.length > 1 && !d.step) { human.pos.set(0, 0, z0[2]); human.vel.set(0, 0, 0); } // combinado: cada sequência começa do lugar do 1º golpe
   else if (d.n === 0 || Math.abs(human.pos.x) > C.halfW + .3 || human.pos.z > C.halfL + .3 || human.pos.z < 1) { human.pos.set(0, 0, zone[2]); human.vel.set(0, 0, 0); }
   const hw = C.halfW - .45, g = 9.8, pick = l => l[Math.floor(Math.random() * l.length)];
@@ -549,10 +549,11 @@ function drillNext() {
   let vName = '';
   if (st === 'curtas') {
     const v = pick([['media', 'media', 'alta'], ['media', 'media', 'funda', 'baixa', 'alta'], ['media', 'funda', 'baixa', 'baixa', 'alta'], ['funda', 'baixa', 'baixa', 'alta', 'media']][d.lvl ?? 1]);
-    if (v === 'funda') hz = clamp(rand(5.6, 6.6), zone[0], zone[1] + .2);
-    const T = { media: 1.05, funda: 1.15, baixa: .8, alta: 1.45 }[v] * LV.spd, y1 = v === 'baixa' ? .75 : 1.0;
-    ball.pos.set((Math.random() - .5) * 3, 1.2, -4.5); feedVel(hx, y1, hz - .3, T);
-    vName = { media: '', funda: 'BOLA FUNDA', baixa: 'BOLA BAIXA E RÁPIDA', alta: 'BOLA ALTA' }[v];
+    // o professor joga curtas: a bola cai perto da rede (você sai do meio da quadra e entra para buscar)
+    hz = v === 'funda' ? rand(2.8, 3.4) : v === 'baixa' ? rand(1.3, 2.4) : rand(1.6, 3); if (v === 'baixa') hx = clamp(human.pos.x + (Math.random() < .5 ? -1 : 1) * rand(1.2, 2.4) * LV.wide, -hw, hw);
+    const T = { media: 1.2, funda: 1.15, baixa: 1, alta: 1.55 }[v] * LV.spd, y1 = { media: .55, funda: .7, baixa: .4, alta: .9 }[v];
+    ball.pos.set((Math.random() - .5) * 3, 1, -2.6); feedVel(hx, y1, hz, T);
+    vName = { media: 'CURTA', funda: 'CURTA LONGA', baixa: 'CURTA ANGULADA', alta: 'CURTA ALTA' }[v];
   }
   if (st === 'defesa') {
     const v = pick([['fundo', 'fundo', 'perto'], ['perto', 'perto', 'fundo', 'angulado', 'corpo'], ['perto', 'angulado', 'angulado', 'corpo', 'fundo'], ['perto', 'angulado', 'angulado', 'corpo', 'corpo']][d.lvl ?? 1]);
