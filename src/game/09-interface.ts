@@ -411,6 +411,28 @@ function chalSet(rv, tru, call, wrong) {
   if (!S.chal || S.chal.key !== chalKey()) S.chal = { key: chalKey(), n: [2, 2] };
   S.chalPend = { rv, tru, call, wrong, used: false, snap: { score: JSON.parse(JSON.stringify(S.score)), pts: S.stats.pts.slice(), server: S.server, serverIdx: S.serverIdx.slice(), tbPlayed: S.tbPlayed, streak: S.streak ? { ...S.streak } : null, matchWinner: S.matchWinner } };
 }
+// trocar de lado com o parceiro no meio do jogo (dupla, fora do online): vale a partir do próximo ponto
+const sideOk = () => dupla() && !NET.role && !S.drill && !S.spectate && S.matchWinner == null;
+const sideName = () => human.slot > 0 ? 'direita' : 'esquerda';
+function sideBtn() {
+  let b = document.getElementById('sideBtn');
+  if (!b) { b = document.createElement('button'); b.id = 'sideBtn'; b.type = 'button'; b.className = 'side-btn'; b.addEventListener('click', e => { e.stopPropagation(); b.blur(); sidePress(); }); document.body.appendChild(b); }
+  b.hidden = !sideOk(); if (b.hidden) return;
+  b.classList.toggle('on', !!S.swapPend);
+  b.innerHTML = S.swapPend ? '<span>⇄ Troca no próximo ponto <kbd>T</kbd></span><small>toque de novo para cancelar</small>' : '<span>⇄ Trocar de lado <kbd>T</kbd></span><small>você joga na ' + sideName() + '</small>';
+}
+function sidePress() {
+  if (!sideOk()) return;
+  S.swapPend = !S.swapPend;
+  feedback('LADO', S.swapPend ? 'você vai para a ' + (human.slot > 0 ? 'esquerda' : 'direita') + ' no próximo ponto' : 'troca cancelada');
+  sideBtn();
+}
+function sideApply() {
+  if (!S.swapPend) return; S.swapPend = false;
+  if (!sideOk()) return;
+  const t = human.slot; human.slot = partner.slot; partner.slot = t;
+  feedback('LADO', 'agora você joga na ' + sideName());
+}
 function chalBtn(show) {
   let b = document.getElementById('chalBtn');
   if (!b) { b = document.createElement('button'); b.id = 'chalBtn'; b.className = 'chal-btn'; b.addEventListener('click', e => { e.stopPropagation(); chalPress(); }); document.body.appendChild(b); }
@@ -719,6 +741,7 @@ function pointShow(w, ev, reason, isTitle) {
 function setupPoint() {
   caosPointStart(); // modo Caos: quem está sem poder ganha um
   S.chalPend = null; chalBtn(false);
+  sideApply(); sideBtn();
   S.defPend = null;
   S.celebrate = null; S.ptCel = null; S.pressure = decisive(); S.hadDive = false;
   S.mode = 'serve'; S.lastTeam = -1; S.rally = 0; ball.state = 'held'; ball.vel.set(0, 0, 0);
@@ -775,7 +798,7 @@ function configureMode() {
   $s.teams = d ? [[human, partner], [cpuA, cpuB]] : [[human], [cpuA]];
   partner.model.group.visible = d; cpuB.model.group.visible = d;
   const mySide = S.settings.side === 'esquerda' ? -1 : 1;
-  human.slot = d ? mySide : 0; partner.slot = -mySide; cpuA.slot = d ? 1 : 0; cpuB.slot = -1;
+  human.slot = d ? mySide : 0; partner.slot = -mySide; cpuA.slot = d ? 1 : 0; cpuB.slot = -1; S.swapPend = false;
   // dupla só da CPU: quem tem lado preferido (char.lado, ex.: Spotto na direita) joga nele e o parceiro fica no outro;
   // sem preferência, o canhoto vai para a direita.
   // (slot +1 é a direita de quem joga no time de baixo e a esquerda de quem joga no de cima)
@@ -916,6 +939,7 @@ function simulateRest() {
   showOver();
 }
 function showOver() {
+  { const sb = document.getElementById('sideBtn'); if (sb) sb.hidden = true; } S.swapPend = false;
   S.mode = 'over'; hideBanner();
   const w = S.matchWinner, g = S.score.games;
   const dn = !S.careerActive && !S.champActive && !NET.role && S.settings.aiMode ? { treinada: 'IA treinada', planejadora: 'IA planejadora' }[S.settings.aiMode] : { facil: 'fácil', medio: 'médio', dificil: 'difícil' }[S.settings.diff];
@@ -949,4 +973,4 @@ function showOver() {
   el.over.hidden = false;
 }
 
-export { chalOn, lineJudge, chalSet, chalAfter, chalPress, chalBtn, arenaFor, perfServe, sideWalkStep, simulateRest, perfHitHook, DRILL_LVL, COURTS, showReview, shotFeedback, perfShot, matchRating, pointShow, serveBanner, renderMatchStats, banner, DRILLS, startDrill, drillNext, momentum, decisive, scoreText, $, configureMode, dupla, el, feedback, hideBanner, isTouch, newMatch, placeHeldBall, pointTo, renderBoard, setupPoint, shotBtns, showOver };
+export { sidePress, chalOn, lineJudge, chalSet, chalAfter, chalPress, chalBtn, arenaFor, perfServe, sideWalkStep, simulateRest, perfHitHook, DRILL_LVL, COURTS, showReview, shotFeedback, perfShot, matchRating, pointShow, serveBanner, renderMatchStats, banner, DRILLS, startDrill, drillNext, momentum, decisive, scoreText, $, configureMode, dupla, el, feedback, hideBanner, isTouch, newMatch, placeHeldBall, pointTo, renderBoard, setupPoint, shotBtns, showOver };

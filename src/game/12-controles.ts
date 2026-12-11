@@ -9,7 +9,7 @@ import { swingVar, predictPt } from './04-poses';
 import { human, partner, cpuA } from './06-modelos';
 import { ball, BALL_STYLES, setBallStyle, drawBall } from './07-glb';
 import { ac, surf, applyGfx, applyVol, VOL_DEF, musicNext } from './08-audio';
-import { chalPress, $, dupla, el, feedback, isTouch, shotBtns, shotFeedback, COURTS } from './09-interface';
+import { sidePress, chalPress, $, dupla, el, feedback, isTouch, shotBtns, shotFeedback, COURTS } from './09-interface';
 import { startJump, startToss } from './11-mira';
 import { caosActivate, caosGold } from './23-caos';
 import { adjustFov, rkInfo, startFromMenu, syncAssistButtons, toggleAssist } from './15-carreira-telas';
@@ -335,6 +335,7 @@ addEventListener('keydown', e => {
   else if (k === 'e') caosActivate(human); // modo Caos: usa o seu poder
   else if (k === 'c') toggleCam();
   else if (k === 'x') chalPress(); // desafio da marcação
+  else if (k === 't') sidePress(); // troca de lado com o parceiro (no próximo ponto)
   else if (k === 'p' || k === 'escape') togglePause();
   else if (k === 'm') toggleSound();
   else if (k === '[' || k === ']') adjustCamHeight(k === '[' ? -10 : 10);

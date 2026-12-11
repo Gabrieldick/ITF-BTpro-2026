@@ -1604,3 +1604,11 @@ body.hero-menu #menu[data-step="home"] .tiles { align-items: stretch; } body.her
 .on-gate[hidden] { display: none; }
 .on-gate b { font: 800 18px var(--f-ui); letter-spacing: .03em; }
 .on-gate p { margin: 0; font: 15px/1.45 var(--f-ui-body); opacity: .92; }
+
+/* trocar de lado com o parceiro (dupla) */
+.side-btn { position: fixed; left: 12px; bottom: 96px; z-index: 30; display: grid; gap: 2px; text-align: left; padding: 7px 11px; border-radius: 6px; cursor: pointer;
+  background: rgba(8, 20, 50, .78); border: 1px solid rgba(120, 170, 255, .35); color: #fff; font: 800 13px var(--f-ui); letter-spacing: .03em; text-transform: uppercase; }
+.side-btn small { font: 600 11px var(--f-ui-body); text-transform: none; letter-spacing: 0; opacity: .8; }
+.side-btn kbd { margin-left: 6px; font-size: 11px; padding: 0 5px; border-radius: 3px; background: rgba(255,255,255,.15); }
+.side-btn.on { background: linear-gradient(135deg, #1e8bff, var(--ui-acc, #2bb5ff)); border-color: transparent; }
+.side-btn[hidden], body.in-menu .side-btn, body.livre .side-btn { display: none; }
