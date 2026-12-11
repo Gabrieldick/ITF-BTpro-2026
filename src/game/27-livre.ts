@@ -521,7 +521,7 @@ function pracaPlay(pl, ci = 0) {
   el.hidden = false; LV.modal = true;
   el.querySelector('[data-x]').onclick = () => { el.hidden = true; LV.modal = false; };
   el.querySelectorAll('[data-go]').forEach(bt => bt.onclick = () => { const md = bt.dataset.go; el.hidden = true; LV.modal = false; C.pracaDay[dk] = dayKey(); saveCareer();
-    if (LV.actions.friendly) LV.actions.friendly({ mate: md === 'fraco' ? weak.c.id : pick3[0].c.id, o1: pick3[1].c.id, o2: pick3[2].c.id, kind: 'praca', night: nightNow(), level: pracaLevel(pl, ci), diff: L.diff, place: pl.id, mode: md === 'simples' ? 'simples' : 'dupla', weak: md === 'fraco', venue: pl.kind === 'arena' || pl.kind === 'coberta' ? { indoor: true, hall: 'small', text: pl.name.toUpperCase() } : { urban: true, text: pl.name.toUpperCase() } }); });
+    if (LV.actions.friendly) LV.actions.friendly({ mate: md === 'fraco' ? weak.c.id : pick3[0].c.id, o1: pick3[1].c.id, o2: pick3[2].c.id, kind: 'praca', night: nightNow(), level: pracaLevel(pl, ci), diff: L.diff, place: pl.id, mode: md === 'simples' ? 'simples' : 'dupla', weak: md === 'fraco', venue: pl.kind === 'arena' || pl.kind === 'coberta' ? { indoor: true, hall: 'small', text: pl.name.toUpperCase() } : { urban: true, style: pl.kind, text: pl.name.toUpperCase() } }); });
 }
 const pick = a => a[Math.floor(Math.random() * a.length)];
 const esc2 = t => String(t).replace(/[<>&]/g, '');

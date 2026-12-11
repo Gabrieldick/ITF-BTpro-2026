@@ -1054,13 +1054,70 @@ function shopKiosk(x, z, i, ry, spots) {
   const c = Math.cos(ry), sn = Math.sin(ry);
   for (let k = 0; k < 3; k++) { const lx = rand(-1.8, 1.8), lz = rand(2.6, 4); if (Math.random() < .8) spots.push([x + lx * c + lz * sn, z - lx * sn + lz * c]); }
 }
+// partida na praça da cidade (modo livre): o cenário muda com o tipo de praça; bancos, postes, carrinhos de comida,
+// arquibancada pequena, gente em volta, a placa da praça e o que é típico de cada uma (fonte, parquinho, lago, canteiros…)
+function plazaDecor(a, courts) {
+  const G = ARENA.group, st = a.style || 'praca', wood = mat('#8a6a45', { roughness: .85 }), iron = mat('#3a3f47', { metalness: .4, roughness: .5 });
+  const bx = (w, h, d, x, y, z, m, ry = 0) => { const o = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.rotation.y = ry; o.castShadow = true; o.receiveShadow = true; G.add(o); return o; };
+  const cy = (r0, r1, h, x, y, z, m, seg = 14) => { const o = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, seg), typeof m === 'string' ? mat(m) : m); o.position.set(x, y, z); o.castShadow = true; o.receiveShadow = true; G.add(o); return o; };
+  const busy = (x, z, m = 1.5) => courts.some(([cx, cz]) => Math.abs(x - cx) < 5 + m && Math.abs(z - cz) < 12.5 + m);
+  const bench = (x, z, ry) => { const g = new THREE.Group(); g.position.set(x, 0, z); g.rotation.y = ry; G.add(g);
+    const s1 = new THREE.Mesh(new THREE.BoxGeometry(1.8, .08, .5), wood); s1.position.y = .48; g.add(s1); const s2 = new THREE.Mesh(new THREE.BoxGeometry(1.8, .4, .06), wood); s2.position.set(0, .78, -.24); g.add(s2);
+    [-.8, .8].forEach(dx => { const l = new THREE.Mesh(new THREE.BoxGeometry(.08, .48, .5), iron); l.position.set(dx, .24, 0); g.add(l); }); };
+  const lamp = (x, z) => { cy(.06, .09, 4.2, x, 2.1, z, iron, 8); const h = new THREE.Mesh(new THREE.SphereGeometry(.24, 12, 10), new THREE.MeshBasicMaterial({ color: col('#fff3d0') })); h.position.set(x, 4.35, z); G.add(h); };
+  const cart = (x, z, c, txt) => { bx(1.8, .9, 1, x, .75, z, c); bx(1.9, .06, 1.1, x, 1.22, z, '#f4f1ea'); [-.7, .7].forEach(dx => { const w = cy(.28, .28, .1, x + dx, .28, z + .55, '#222', 12); w.rotation.x = Math.PI / 2; });
+    cy(.02, .02, 1.6, x, 2, z, '#ddd', 6); const u = new THREE.Mesh(new THREE.ConeGeometry(1.3, .45, 10), mat(c)); u.position.set(x, 2.9, z); G.add(u);
+    const t = canvasTex(256, 64, (q, w, h) => { q.fillStyle = '#fff'; q.fillRect(0, 0, w, h); q.fillStyle = c; q.font = 'bold 34px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(txt, w / 2, h / 2 + 2); });
+    const sg = new THREE.Mesh(new THREE.PlaneGeometry(1.7, .42), mat('#ffffff', { map: t })); sg.position.set(x, .85, z + .52); G.add(sg); };
+  // bancos virados para a quadra, postes e lixeiras
+  [-30, -25, -11, 11, 25, 30].forEach(x => [-1, 1].forEach(sd => { if (!busy(x, sd * 17.5)) bench(x, sd * 17.5, sd > 0 ? Math.PI : 0); }));
+  [[-12, -16], [12, -16], [-12, 16], [12, 16], [-30, -30], [30, -30], [-30, 30], [30, 30]].forEach(([x, z]) => lamp(x, z));
+  [[-9.5, -15], [9.5, 15]].forEach(([x, z]) => cy(.28, .24, .8, x, .4, z, '#2a9d8f', 10));
+  // arquibancada pequena do lado sem outra quadra, gente em pé em volta da quadra
+  const sd0 = courts.some(([cx]) => cx > 0) ? (courts.some(([cx]) => cx < 0) ? 0 : -1) : 1, spots = [];
+  if (sd0) crowd(bleachers(sd0, sd0 * 9.2, 0, 14, 3, a.seat || '#2457c5', 'z')); else crowd(bleachers(1, 0, -17.2, 12, 2, a.seat || '#2457c5', 'x'));
+  for (let k = 0; k < 16; k++) { const s2 = k % 2 ? 1 : -1, x = s2 * rand(7.6, 8.6); if (s2 !== sd0) spots.push([x, rand(-10, 10)]); }
+  for (let k = 0; k < 10; k++) spots.push([rand(-5, 5), (k % 2 ? 1 : -1) * rand(13.8, 15)]);
+  for (let k = 0; k < 14; k++) { const x = rand(-32, 32), z = (k % 2 ? 1 : -1) * rand(20, 30); if (!busy(x, z)) spots.push([x, z]); } // gente passeando
+  // carrinhos de comida e a placa da praça
+  cart(-16, 24, '#e63946', 'PIPOCA'); cart(16, 24, '#2a9d8f', 'COCO'); cart(0, -26, '#ff6a00', 'AÇAÍ');
+  for (let k = 0; k < 3; k++) spots.push([-16 + rand(-1, 1), 25.6 + rand(0, 1)], [16 + rand(-1, 1), 25.6 + rand(0, 1)]);
+  { const t = canvasTex(512, 128, (q, w, h) => { q.fillStyle = '#17324d'; q.fillRect(0, 0, w, h); q.strokeStyle = '#ffd23f'; q.lineWidth = 6; q.strokeRect(8, 8, w - 16, h - 16); q.fillStyle = '#fff'; q.font = 'bold 50px sans-serif'; q.textAlign = 'center'; q.textBaseline = 'middle'; q.fillText(a.text || 'PRAÇA', w / 2, h / 2 + 3); });
+    [-3.3, 3.3].forEach(x => cy(.08, .08, 3.4, x, 1.7, -30, iron, 8)); const sg = new THREE.Mesh(new THREE.PlaneGeometry(6.4, 1.6), mat('#ffffff', { map: t, emissive: col('#ffffff'), emissiveMap: t, emissiveIntensity: .15 })); sg.position.set(0, 3, -29.95); G.add(sg);
+    const bk = sg.clone(); bk.rotation.y = Math.PI; bk.position.z = -30.05; G.add(bk); }
+  // o típico de cada praça
+  const water = mat('#3fb6e8', { roughness: .1, metalness: .2 });
+  const fountain = (x, z) => { cy(2.6, 2.8, .6, x, .3, z, '#cfd3d8', 24); const w = cy(2.35, 2.35, .05, x, .6, z, water, 24); w.castShadow = false; cy(.35, .45, 1.6, x, 1.1, z, '#cfd3d8', 12); cy(1, 1, .2, x, 1.9, z, '#cfd3d8', 16);
+    const j = new THREE.Mesh(new THREE.ConeGeometry(.5, 1.2, 12, 1, true), mat('#bfe9ff', { transparent: true, opacity: .55 })); j.position.set(x, 2.6, z); G.add(j); for (let k = 0; k < 5; k++) spots.push([x + Math.cos(k * 1.3) * 3.6, z + Math.sin(k * 1.3) * 3.6]); };
+  const playground = (x, z) => { bx(.8, 2, .8, x - 1.6, 1, z, '#ffd23f'); const sl = bx(.7, .06, 3, x - 1.6, 1, z + 1.6, '#33c3ff'); sl.rotation.x = .55;
+    [-.2, 1.6].forEach(dx => [-1, 1].forEach(e => { const p = cy(.05, .05, 2.4, x + 1.6 + dx * 0 + e * 1.1, 1.2, z + dx, '#e63946', 6); }));
+    bx(2.4, .08, .08, x + 1.6, 2.4, z - .2, '#e63946'); bx(2.4, .08, .08, x + 1.6, 2.4, z + 1.6, '#e63946'); [0, 1].forEach(k => bx(.5, .05, .25, x + 1.1 + k, .55, z + .7, '#2b2d31'));
+    for (let k = 0; k < 4; k++) spots.push([x + rand(-2, 3), z + rand(2, 3.5)]); };
+  const flowers = (x, z, w, d) => { bx(w, .3, d, x, .15, z, '#6b4b32'); const cols = ['#e63946', '#ffd23f', '#b07ac9', '#ff8fab', '#ffffff']; for (let i = 0; i < w * d * 1.4; i++) { const f = new THREE.Mesh(new THREE.SphereGeometry(.16, 6, 5), mat(cols[i % 5])); f.position.set(x + rand(-w / 2 + .2, w / 2 - .2), .38, z + rand(-d / 2 + .2, d / 2 - .2)); G.add(f); } };
+  const picnic = (x, z) => { bx(1.8, .06, .9, x, .75, z, wood); [-1, 1].forEach(e => bx(1.8, .05, .3, x, .45, z + e * .7, wood)); [-.7, .7].forEach(dx => bx(.08, .75, .8, x + dx, .37, z, wood)); };
+  if (st === 'parque') { const lk = new THREE.Mesh(new THREE.CircleGeometry(7, 32), water); lk.rotation.x = -Math.PI / 2; lk.scale.set(1.3, 1, 1); lk.position.set(22, .03, -24); G.add(lk);
+    for (let k = 0; k < 5; k++) { const d = new THREE.Mesh(new THREE.SphereGeometry(.22, 8, 6), mat(k % 2 ? '#ffffff' : '#c8a26a')); d.position.set(22 + rand(-6, 6), .14, -24 + rand(-4, 4)); d.scale.set(1.3, .8, 1); G.add(d); }
+    picnic(-22, 24); picnic(-26, 28); picnic(24, 26); playground(-24, -24); }
+  else if (st === 'jardim') { [[-22, -22], [-22, -28], [22, -22], [22, -28], [-24, 24], [24, 24]].forEach(([x, z]) => flowers(x, z, 7, 2.4));
+    bx(8, 3.6, 5, 0, 1.8, -34, mat('#cfe8f5', { transparent: true, opacity: .35, metalness: .3, roughness: .05 })); fountain(-31, 0); }
+  else if (st === 'clube') { const fm = mat('#f4f4f4'); [[0, -33, 66, .2], [0, 33, 66, .2], [-33, 0, .2, 66]].forEach(([x, z, w, d]) => bx(w, 1.1, d, x, .55, z, fm));
+    bx(16, 4, 7, -20, 2, -28, '#f6f3ee'); bx(17, .3, 8.5, -20, 4.15, -27.3, '#1f4fb8'); for (let i = 0; i < 4; i++) cy(.12, .12, 4, -27 + i * 4.6, 2, -24.2, '#f6f3ee', 8);
+    const pool = new THREE.Mesh(new THREE.PlaneGeometry(9, 4.5), water); pool.rotation.x = -Math.PI / 2; pool.position.set(-22, .03, 25); G.add(pool); bx(9.8, .12, 5.3, -22, .02, 25, '#e9edf2');
+    for (let k = 0; k < 4; k++) bx(.7, .2, 1.8, -26 + k * 2.6, .3, 29, '#ffffff'); }
+  else if (st === 'esportivo') { [[-22, -26], [-18, -26]].forEach(([x, z]) => { [-1, 1].forEach(e => cy(.06, .06, 2.4, x + e * 1, 1.2, z, iron, 8)); bx(2, .06, .06, x, 2.4, z, iron); });
+    bx(1.4, .5, 1.4, 20, .25, -26, '#2457c5'); bx(1.2, .9, 1.2, 22, .45, -26, '#e63946'); bx(1, 1.3, 1, 24, .65, -26, '#ffd23f');
+    { const t = canvasTex(256, 128, (q, w, h) => { q.fillStyle = '#0b0f14'; q.fillRect(0, 0, w, h); q.fillStyle = '#ffd23f'; q.font = 'bold 40px monospace'; q.textAlign = 'center'; q.fillText('PLACAR', w / 2, 52); q.fillStyle = '#fff'; q.fillText('0  -  0', w / 2, 100); });
+      cy(.1, .1, 4, -4, 2, -33, iron, 8); cy(.1, .1, 4, 4, 2, -33, iron, 8); const sb = new THREE.Mesh(new THREE.PlaneGeometry(8, 3), mat('#ffffff', { map: t })); sb.position.set(0, 4.5, -33); G.add(sb); } }
+  else { fountain(-22, -24); playground(20, -24); bx(2.6, 2.4, 2, 24, 1.2, 24, '#2a9d8f'); bx(3, .12, 2.4, 24, 2.5, 24, '#1d6b62'); for (let k = 0; k < 8; k++) { const pg = new THREE.Mesh(new THREE.SphereGeometry(.12, 6, 5), mat('#8d8f93')); pg.position.set(-22 + rand(-6, 6), .12, -18 + rand(-2, 2)); G.add(pg); } }
+  standingCrowd(spots);
+}
 // evento ao ar livre numa praça de cidade sem praia: quadra numa caixa de areia, piso de blocos, ruas, prédios em volta,
 // árvores e torres de iluminação (sem mar, dunas, palmeiras nem o calçadão da orla). Evento grande (BT200 para cima):
 // complexo com várias quadras com jogo e arquibancadas pequenas, rua de lojas das marcas e de comida, telão e pórtico
 const URB_TEX = [];
 function urbanSite(a) {
   const big = a.size >= 2, P = big ? 62 : 38, curbM = mat('#c4c8cc', { roughness: .85 }), boxes = [COURT_BOX];
-  const courts = big ? [[-26, 0], [26, 0], [-44, 0], [44, 0], [-32, -42], [-11, -42], [11, -42], [32, -42], [-16, 42], [16, 42]] : [];
+  const courts = big ? [[-26, 0], [26, 0], [-44, 0], [44, 0], [-32, -42], [-11, -42], [11, -42], [32, -42], [-16, 42], [16, 42]] : ({ esportivo: [[-24, 0], [24, 0]], clube: [[24, 0]], parque: [[-24, 0]] }[a.style] || []); // praça: outras quadras com a galera jogando
   courts.forEach(([x, z]) => boxes.push([x - 5, x + 5, z - 12.5, z + 12.5]));
   boxes.forEach((b, i) => sandBox(b, curbM, i === 0));
   if (courts.length) sideGames(courts);
@@ -1105,7 +1162,7 @@ function urbanSite(a) {
     const fr = new THREE.Mesh(new THREE.BoxGeometry(3.2, 1.6, .25), poleM); fr.position.set(0, 16.4, .2); fr.rotation.x = .35; g.add(fr);
     for (let i = 0; i < 4; i++) for (let j = 0; j < 2; j++) { const l = new THREE.Mesh(new THREE.BoxGeometry(.6, .5, .1), lampM); l.position.set(-1.1 + i * .73, 16.05 + j * .65, .38 - j * .22); l.rotation.x = .35; g.add(l); }
   }
-  if (!big) return;
+  if (!big) { plazaDecor(a, courts); return; }
   // quadras do complexo: arquibancada pequena de um lado e gente em pé em volta
   const seats = [], spots = [];
   courts.forEach(([x, z]) => {
