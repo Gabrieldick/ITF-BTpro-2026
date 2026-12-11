@@ -560,18 +560,19 @@ function animateAthlete(p, dt) {
   const idlT = !busy && !p.charging && !cel && !celPh && !(pgW > 0) && !(lsW > 0) && sp < .6 ? (S.mode === 'menu' || S.mode === 'livre' || S.mode === 'press' || S.mode === 'hub' || (S.mode === 'dead' && (S.ptT || 0) > .35) ? 1 : srvW) : 0; // (no menu os jogadores ficam soltos, à vontade)
   p.idl = (p.idl || 0) + (idlT - (p.idl || 0)) * Math.min(1, dt * (idlT ? 2.2 : 8));
   const idv = ((S.ptN || 0) * 5 + (p.slot > 0 ? 3 : 0) + p.team * 7) % 5, idk = S.mode === 'serve' && p.team !== S.server ? 'strings' : idv < 2 ? 'hang' : idv < 4 ? 'strings' : 'twirl', ph = p.team * 2 + (p.slot > 0 ? 1.3 : 0);
-  if (p.idl > .01) { const sw = Math.sin(p.gT * 1.3 + ph);
+  const noRk = (S.mode === 'livre' || S.mode === 'hub' || S.mode === 'press') && p.isHuman && swingU < 0; // sem raquete na mão (está na raqueteira)
+  if (p.idl > .01 && !noRk) { const sw = Math.sin(p.gT * 1.3 + ph);
     if (idk === 'hang') { _e.set(shR.x + .06, shR.y - .52, -.03 + sw * .025); _b.set(.4, -.2, 1); }
     else { _e.set(shR.x - .03, shR.y - .44, -.24 + sw * .015); _b.set(.6, -.3, .8); }
     _c.lerp(_e, p.idl); }
   // modo livre: sem raquete na mão (está na raqueteira): os dois braços soltos ao lado do corpo, balançando com o passo
-  const noRk = (S.mode === 'livre' || S.mode === 'hub' || S.mode === 'press') && p.isHuman && swingU < 0;
-  if (noRk && p.idl < .5) { const am = .06 + .14 * run; _e.set(.27 - .05 * run, -.02 + .1 * run, -.08 + Math.cos(p.gait) * am); _c.lerp(_e, 1 - p.idl); _b.set(.4, -.2, 1); }
+  if (noRk) { const am = (.06 + .14 * run) * (1 - p.idl), br = Math.sin(p.gT * 1.3) * .012 * p.idl; _e.set(.25 - .05 * run, -.04 + .1 * run + br, -.04 + Math.cos(p.gait) * am); _c.copy(_e); _b.set(.5, -.1, 1); } // parado: braço solto ao lado do corpo, respirando
   if (RD && RD.k === 'swim') { const a = RD.ph; _c.set(.17 + Math.max(0, -Math.sin(a)) * .12, .2 + .5 * Math.cos(a), -.27 * Math.sin(a)); _b.set(1, 0, .3); } // braçada: estica à frente, puxa por baixo do corpo, volta por cima da água
   else if (RD) { if (RD.k === 'bike') { _c.set(.23, -.02, -.44); _b.set(.7, -.4, .4); } else { const sw = Math.sin(RD.t * 1.7) * .05; _c.set(.42, -.12 + RD.air * .3 + sw, -.06); _b.set(.3, -1, .2); } }
   armIK(p, m.armR, shR, _c, _b);
   { const rl = swingU < 0 && !p.charging ? (p.rlx || 0) : 0; let wx = lerp(pose.wx, RLX_WX, rl), wr = lerp(pose.wr, RLX_WR, rl);
-    if (p.idl > .01) { const tw = idk === 'twirl' ? Math.sin(p.gT * 5 + ph) * 1.4 : 0; wx = lerp(wx, idk === 'hang' ? IDL_WX : .9, p.idl); wr = lerp(wr, (idk === 'hang' ? IDL_WR : .4) + tw, p.idl); }
+    if (noRk) { wx = .15; wr = 0; } // mão relaxada, sem girar a raquete que não está ali
+    else if (p.idl > .01) { const tw = idk === 'twirl' ? Math.sin(p.gT * 5 + ph) * 1.4 : 0; wx = lerp(wx, idk === 'hang' ? IDL_WX : .9, p.idl); wr = lerp(wr, (idk === 'hang' ? IDL_WR : .4) + tw, p.idl); }
     m.armR.wrist.rotation.set(wx, wr, 0); } // andando solto: raquete inclinada para a frente, na cintura
   _c.fromArray(pose.lh); _b.fromArray(pose.lp);
   if (celPh === 'five') { _c.set(-.12, 1.0, -.4); _b.set(-.8, 0, .4); }
@@ -581,7 +582,7 @@ function animateAthlete(p, dt) {
   // braço livre balança ao contrário da perna do mesmo lado (mais na corrida para frente/trás que na lateral)
   if (swingU < 0 && !p.charging && run > .3 && !celPh) { _c.y += Math.sin(p.gait) * .04 * run; _c.z -= Math.cos(p.gait) * .17 * run * lvu; }
   // andando solto entre os pontos: a mão livre vai ao lado do corpo e balança com o passo (sem segurar a raquete no peito)
-  if (noRk && p.idl < .5) { const am = .06 + .14 * run; _e.set(-.27 + .05 * run, -.02 + .1 * run, -.08 - Math.cos(p.gait) * am); _c.lerp(_e, 1 - p.idl); }
+  if (noRk && !celPh) { const am = (.06 + .14 * run) * (1 - p.idl), br = Math.sin(p.gT * 1.3 + .6) * .012 * p.idl; _e.set(-.25 + .05 * run, -.04 + .1 * run + br, -.04 - Math.cos(p.gait) * am); _c.copy(_e); _b.set(-.5, -.1, 1); }
   else if (swingU < 0 && !p.charging && p.rlx > .01 && !celPh && p.prep < .05) { const am = .06 + .12 * run; _e.set(-.27 + .05 * run, -.02 + .1 * run, -.08 - Math.cos(p.gait) * am); _c.lerp(_e, p.rlx); } // mão livre solta ao lado, balançando
   if (p.prep > .05 && ball.state === 'live' && !celPh) { // mão livre aponta a bola
     _e.copy(ball.pos); m.spine.worldToLocal(_e); _g.copy(_e).sub(shL);
@@ -593,7 +594,7 @@ function animateAthlete(p, dt) {
   else if (diveK > .05) { _e.set(-.3, -.6, -.4); _c.lerp(_e, clamp(diveK * 1.4, 0, 1)); }
   else if (swingU >= 0 && p.reachK > .15 && !celPh) { _e.set(-reachS * .48, .28, -.04); _c.lerp(_e, .7 * p.reachK); }
   if (lsW > 0) { if (lsK === 'fist') _e.set(-.2, .5 + .08 * Math.abs(Math.sin(lose.t * 10)), -.2); else if (lsK === 'two') _e.set(-.2, .95, -.12); else if (lsK === 'roar') _e.set(-.3, .16 + .05 * Math.abs(Math.sin(lose.t * 11)), -.22); else if (lsK === 'head') _e.set(-.12, .8, .02); else if (lsK === 'hips') _e.set(-.22, .02, .03); else _e.set(-.2, .02, -.1); _c.lerp(_e, lsW); }
-  if (p.idl > .01) { const sw = Math.sin(p.gT * 1.3 + ph + 1.2);
+  if (p.idl > .01 && !noRk) { const sw = Math.sin(p.gT * 1.3 + ph + 1.2);
     if (idk === 'strings') { _e.set(.06, shL.y - .4 + Math.sin(p.gT * 3 + ph) * .03, -.42); _b.set(-.6, -.3, .6); }
     else { _e.set(shL.x - .06, shL.y - .52, -.02 + sw * .03); _b.set(-.4, -.2, 1); }
     _c.lerp(_e, p.idl); }
