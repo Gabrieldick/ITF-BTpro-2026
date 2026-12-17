@@ -48,13 +48,14 @@ const MCALL = { id: -1, t: 0 };
 function mateCall(incoming, dt) {
   const bx = $('mateCall'); if (!bx) return;
   const mate = $s.teams && $s.teams[0] && $s.teams[0].find(p => p !== human);
-  if (incoming && mate && S.settings.mateCall !== false && !S.spectate && dupla() && MCALL.id !== S.hitId && (ball.apex || 0) >= 3.8 && ball.vel.y < 0 && ball.pos.y < 3.2) {
+  if (incoming && mate && S.settings.mateCall !== false && !S.spectate && dupla() && MCALL.id !== S.hitId && (ball.apex || 0) >= 3.8 && (ball.vel.y < 1.5 || ball.pos.z > -1)) { // logo que o lob passa do alto (ou da rede), para dar tempo de reagir
     MCALL.id = S.hitId; const l = predictLanding(), hw = HALF_W.dupla + C.ballR;
     const dx = hw - Math.abs(l.x), dz = C.halfL + C.ballR - l.z, d = Math.min(dx, dz); // > 0 dentro; < 0 fora
     if (l.z > 0 && d < 1.4) { // só avisa quando a bola vem perto da linha
       const lv = mate.char ? attrOf(mate.char.a, 'leitura') : 75, err = Math.abs(d) < .25 ? clamp((100 - lv) / 100 * (1 - Math.abs(d) / .25) * .6, 0, .35) : 0;
       const out = (d < 0) !== (Math.random() < err);
-      MCALL.txt = out ? 'Fora! Deixa!' : 'Joga!'; bx.dataset.s = out ? 'out' : 'in'; MCALL.t = 1.3; MCALL.p = mate;
+      MCALL.txt = out ? 'Fora! Deixa!' : 'Joga!'; bx.dataset.s = out ? 'out' : 'in'; MCALL.p = mate;
+      { const y = ball.pos.y - C.ballR, vy = ball.vel.y, g = 9.81; MCALL.t = clamp((vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * y))) / g + .5, 1.3, 4); } // fica até a bola cair
     }
   }
   if (MCALL.t > 0) { MCALL.t -= dt; const p = MCALL.p; _pv.set(p.pos.x, (p.height || 1.8) + .85, p.pos.z).project(camera);
