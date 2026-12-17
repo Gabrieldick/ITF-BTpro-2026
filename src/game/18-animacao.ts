@@ -202,6 +202,7 @@ function srvStyle(p, pose, u) {
 }
 // prévia animada (editor da carreira): anima e move o modelo realista de um jogador que não está em quadra
 S.previewAnim = (p, dt) => { animateAthlete(p, dt); if (p.skin) driveSkin(p); };
+const FP_RDY = { up: 0, fwd: 0, side: 0, back: 0 }; (window as any).__fpRdy = FP_RDY;
 function animateAthlete(p, dt) {
   const m = p.model; let pose = p.poseT || (p.poseT = newPose());
   const sp = Math.hypot(p.vel.x, p.vel.z), run = clamp(sp / 4.2, 0, 1);
@@ -601,6 +602,7 @@ function animateAthlete(p, dt) {
   if (noRk) { const am = (.06 + .14 * run) * (1 - p.idl), br = Math.sin(p.gT * 1.3) * .012 * p.idl; _e.set(.25 - .05 * run, -.04 + .1 * run + br, -.04 + Math.cos(p.gait) * am); _c.copy(_e); _b.set(.5, -.1, 1); } // parado: braço solto ao lado do corpo, respirando
   if (RD && RD.k === 'swim') { const a = RD.ph; _c.set(.17 + Math.max(0, -Math.sin(a)) * .12, .2 + .5 * Math.cos(a), -.27 * Math.sin(a)); _b.set(1, 0, .3); } // braçada: estica à frente, puxa por baixo do corpo, volta por cima da água
   else if (RD) { if (RD.k === 'bike') { _c.set(.23, -.02, -.44); _b.set(.7, -.4, .4); } else { const sw = Math.sin(RD.t * 1.7) * .05; _c.set(.42, -.12 + RD.air * .3 + sw, -.06); _b.set(.3, -1, .2); } }
+  if (p.fpSkinBody) { const g = p.grip2 || 0; _c.y += FP_RDY.up * g; _c.z -= FP_RDY.fwd * g; _c.x += FP_RDY.side * g; } // 1ª pessoa: raquete da espera mais alta, para aparecer na tela
   armIK(p, m.armR, shR, _c, _b);
   { const rl = swingU < 0 && !p.charging ? (p.rlx || 0) : 0; let wx = lerp(pose.wx, RLX_WX, rl), wr = lerp(pose.wr, RLX_WR, rl);
     if (noRk) { wx = .15; wr = 0; } // mão relaxada, sem girar a raquete que não está ali
@@ -634,6 +636,7 @@ function animateAthlete(p, dt) {
   else if (RD) { if (RD.k === 'bike') { _c.set(-.23, -.02, -.44); _b.set(-.7, -.4, .4); } else { const sw = Math.sin(RD.t * 1.7 + 1) * .05; _c.set(-.42, -.1 + RD.air * .3 + sw, .06); _b.set(-.3, -1, .2); } }
   { const gk = swingU < 0 && !p.charging && !noRk && !RD && !celPh && lsW <= 0 && tiltK <= .05 && diveK <= .05 && !pgDir ? (1 - p.idl) * (1 - (p.rlx || 0)) * (1 - clamp((run - .35) / .4, 0, 1)) * (1 - clamp((p.prep || 0) * 3, 0, 1)) * (1 - (p.twoH || 0)) : 0;
     p.grip2 = lerp(p.grip2 || 0, gk, 1 - Math.exp(-dt * 12)); } // espera: a mão livre vai ao coração da raquete (modelo 3D)
+  if (p.fpSkinBody) { const g = p.grip2 || 0; _c.y += FP_RDY.up * g; _c.z -= FP_RDY.fwd * g; _c.x += FP_RDY.side * g; }
   armIK(p, m.armL, shL, _c, _b);
   m.armL.wrist.rotation.set(.2, 0, 0);
   // cabeça acompanha a bola
@@ -727,6 +730,7 @@ function updateCamera(dt) {
   const fpBody = fp && !(human.skin && human.skinOn);
   setFpBody(fpBody);
   // na espera mostra a raquete em pé no canto; armando ou batendo, entra o braço animado do jogador
+  { const nr = fp ? .02 : .08; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } } // 1ª pessoa: a raquete perto do rosto (saque) não é cortada
   const fpSk = fp && !!(human.skin && human.skinOn); human.fpSkinBody = fpSk; // modelo 3D: o seu corpo aparece (mão livre, pés), sem a cabeça e o braço da raquete
   human.model.group.visible = !fp || fpBody || fpSk;
   // 1ª pessoa: sempre o braço da câmera (com a sua raquete); os braços do corpo somem (não aparecem do nada nem trocam de raquete)
@@ -751,7 +755,7 @@ function updateCamera(dt) {
   } else {
     const bob = Math.abs(Math.sin(human.gait)) * .025 * Math.min(1, Math.hypot(human.vel.x, human.vel.z) / 4);
     // olhos na cabeça do jogador: a altura acompanha a altura dele (e o agachar, o pulo do smash, o peixinho)
-    if (fpBodyOn || fpSk) { human.model.headG.localToWorld(_eye.set(-.04, .11, -.06)); camPos.copy(_eye); }
+    if (fpBodyOn || fpSk) { human.model.headG.localToWorld(_eye.set(-.04, .11, -.06 + (fpSk ? FP_RDY.back * (human.grip2 || 0) : 0))); camPos.copy(_eye); }
     else camPos.set(human.pos.x, (human.model.hips.position.y + .78) * hScale(human) + bob + human.model.group.position.y * .8, human.pos.z + .05);
     // direção base: quadra adversária; quando a bola vem para você, a cabeça segue a bola (até olhar para cima no smash)
     tmpB.set(human.pos.x * .6, 1.35, human.pos.z - 9).sub(camPos).normalize();
