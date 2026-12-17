@@ -202,7 +202,7 @@ function srvStyle(p, pose, u) {
 }
 // prévia animada (editor da carreira): anima e move o modelo realista de um jogador que não está em quadra
 S.previewAnim = (p, dt) => { animateAthlete(p, dt); if (p.skin) driveSkin(p); };
-const FP_RDY = { up: -.07, fwd: 0, side: 0, back: 0, lift: 0 }; (window as any).__fpRdy = FP_RDY; // 1ª pessoa: o ponto de vista fica sempre nos olhos do boneco
+const FP_RDY = { up: -.07, fwd: 0, side: 0, back: 0, lift: 0, tilt: 0 }; (window as any).__fpRdy = FP_RDY; // 1ª pessoa: o ponto de vista fica sempre nos olhos do boneco
 function animateAthlete(p, dt) {
   const m = p.model; let pose = p.poseT || (p.poseT = newPose());
   const sp = Math.hypot(p.vel.x, p.vel.z), run = clamp(sp / 4.2, 0, 1);
@@ -607,6 +607,7 @@ function animateAthlete(p, dt) {
   { const rl = swingU < 0 && !p.charging ? (p.rlx || 0) : 0; let wx = lerp(pose.wx, RLX_WX, rl), wr = lerp(pose.wr, RLX_WR, rl);
     if (noRk) { wx = .15; wr = 0; } // mão relaxada, sem girar a raquete que não está ali
     else if (p.idl > .01) { const tw = idk === 'twirl' ? Math.sin(p.gT * 5 + ph) * 1.4 : 0; wx = lerp(wx, idk === 'hang' ? IDL_WX : .9, p.idl); wr = lerp(wr, (idk === 'hang' ? IDL_WR : .4) + tw, p.idl); }
+    if (p.fpSkinBody) wx -= FP_RDY.tilt * (p.grip2 || 0); // 1ª pessoa: cabeça da raquete inclinada para a frente, mais longe dos olhos
     m.armR.wrist.rotation.set(wx, wr, 0); } // andando solto: raquete inclinada para a frente, na cintura
   _c.fromArray(pose.lh); _b.fromArray(pose.lp);
   if (celPh === 'five') { _c.set(-.12, 1.0, -.4); _b.set(-.8, 0, .4); }
