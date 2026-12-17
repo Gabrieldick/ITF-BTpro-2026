@@ -54,11 +54,15 @@ function mateCall(incoming, dt) {
     if (l.z > 0 && d < 1.4) { // só avisa quando a bola vem perto da linha
       const lv = mate.char ? attrOf(mate.char.a, 'leitura') : 75, err = Math.abs(d) < .25 ? clamp((100 - lv) / 100 * (1 - Math.abs(d) / .25) * .6, 0, .35) : 0;
       const out = (d < 0) !== (Math.random() < err);
-      bx.textContent = out ? 'Fora! Deixa!' : 'Joga!'; bx.dataset.s = out ? 'out' : 'in'; MCALL.t = 1.3; MCALL.p = mate;
+      MCALL.txt = out ? 'Fora! Deixa!' : 'Joga!'; bx.dataset.s = out ? 'out' : 'in'; MCALL.t = 1.3; MCALL.p = mate;
     }
   }
   if (MCALL.t > 0) { MCALL.t -= dt; const p = MCALL.p; _pv.set(p.pos.x, (p.height || 1.8) + .85, p.pos.z).project(camera);
-    const show = MCALL.t > 0 && _pv.z < 1; if (show) { bx.style.left = ((_pv.x + 1) / 2 * 100) + '%'; bx.style.top = ((1 - _pv.y) / 2 * 100) + '%'; } if (bx.hidden === show) bx.hidden = !show; }
+    // com a câmera subindo atrás do lob o parceiro sai da tela: aí o aviso fica fixo embaixo, no meio, com o nome dele
+    const show = MCALL.t > 0, onScr = _pv.z < 1 && Math.abs(_pv.x) < .92 && _pv.y > -.85 && _pv.y < .8;
+    if (show) { if (onScr) { bx.style.left = ((_pv.x + 1) / 2 * 100) + '%'; bx.style.top = ((1 - _pv.y) / 2 * 100) + '%'; } else { bx.style.left = '50%'; bx.style.top = '72%'; }
+      const nm = p.char ? shortOf(p.char) + ': ' : '', tx = (onScr ? '' : nm) + MCALL.txt; if (bx.textContent !== tx) bx.textContent = tx; }
+    if (bx.hidden === show) bx.hidden = !show; }
   else if (!bx.hidden) bx.hidden = true;
 }
 const RING_ERR = { id: -1, x: 0, z: 0 }; // desvio do anel de queda (noção de jogo baixa)
