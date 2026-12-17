@@ -45,6 +45,14 @@ function hudHints(incoming) {
 }
 // parceiro avisa no lob: "Fora!" (deixa) ou "Joga!" (dentro), olhando para onde a bola vai cair; pode errar na bola rente
 const MCALL = { id: -1, t: 0 };
+// a fala do aviso (voz do navegador, curta e rápida; respeita o volume de vozes)
+function callVoice(text, mate) {
+  try { if (typeof speechSynthesis === 'undefined' || S.muted || S.settings.voices === false) return; const vs = S.settings.vol || {}, v = clamp((vs.master == null ? 1 : vs.master) * (vs.voz == null ? .9 : vs.voz), 0, 1); if (v <= 0) return;
+    const u = new SpeechSynthesisUtterance(text), fem = !!(mate.char && mate.char.fem), L = speechSynthesis.getVoices().filter(x => /^pt/i.test(x.lang));
+    const g = L.filter(x => (fem ? /female|mulher|maria|luciana|francisca|vit[oó]ria|camila|helena|fernanda/i : /male|homem|daniel|ricardo|ant[oô]nio|felipe/i).test(x.name));
+    const vc = g[0] || L[0]; if (vc) { u.voice = vc; u.lang = vc.lang; } else u.lang = 'pt-BR';
+    u.rate = 1.3; u.pitch = fem ? 1.2 : .9; u.volume = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+}
 function mateCall(incoming, dt) {
   const bx = $('mateCall'); if (!bx) return;
   const mate = $s.teams && $s.teams[0] && $s.teams[0].find(p => p !== human);
@@ -54,7 +62,7 @@ function mateCall(incoming, dt) {
     if (l.z > 0 && d < 1.4) { // só avisa quando a bola vem perto da linha
       const lv = mate.char ? attrOf(mate.char.a, 'leitura') : 75, err = Math.abs(d) < .25 ? clamp((100 - lv) / 100 * (1 - Math.abs(d) / .25) * .6, 0, .35) : 0;
       const out = (d < 0) !== (Math.random() < err);
-      MCALL.txt = out ? 'Fora! Deixa!' : 'Joga!'; bx.dataset.s = out ? 'out' : 'in'; MCALL.p = mate;
+      MCALL.txt = out ? 'Fora! Deixa!' : 'Joga!'; bx.dataset.s = out ? 'out' : 'in'; MCALL.p = mate; callVoice(MCALL.txt, mate);
       { const y = ball.pos.y - C.ballR, vy = ball.vel.y, g = 9.81; MCALL.t = clamp((vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * y))) / g + .5, 1.3, 4); } // fica até a bola cair
     }
   }
@@ -579,7 +587,8 @@ function animateAthlete(p, dt) {
   // raquete no punho. Andando solto (rlx) a raquete já desce ao lado do corpo e balança com o passo
   // esperando o saque também: o parceiro de quem saca fica solto até a bola entrar em jogo; quem recebe segura a raquete baixa
   // e solta na frente do corpo (só no lançamento entra na prontidão)
-  const srvW = S.mode === 'serve' && S.serverPlayer !== p ? (p.team === S.server ? 1 : .85) : S.mode === 'toss' && S.serverPlayer !== p && p.team === S.server ? 1 : 0;
+  // esperando o saque: quem recebe e você ficam em posição de espera (raquete à frente); só o parceiro (da CPU) de quem saca fica um pouco solto
+  const srvW = (S.mode === 'serve' || S.mode === 'toss') && S.serverPlayer !== p && p.team === S.server && !p.isHuman ? .6 : 0;
   const idlT = !busy && !p.charging && !cel && !celPh && !(pgW > 0) && !(lsW > 0) && sp < .6 ? (S.mode === 'menu' || S.mode === 'livre' || S.mode === 'press' || S.mode === 'hub' || (S.mode === 'dead' && (S.ptT || 0) > .35) ? 1 : srvW) : 0; // (no menu os jogadores ficam soltos, à vontade)
   p.idl = (p.idl || 0) + (idlT - (p.idl || 0)) * Math.min(1, dt * (idlT ? 2.2 : 8));
   const idv = ((S.ptN || 0) * 5 + (p.slot > 0 ? 3 : 0) + p.team * 7) % 5, idk = S.mode === 'serve' && p.team !== S.server ? 'strings' : idv < 2 ? 'hang' : idv < 4 ? 'strings' : 'twirl', ph = p.team * 2 + (p.slot > 0 ? 1.3 : 0);
@@ -707,7 +716,7 @@ const CAM3 = {
   perto: { nome: 'Perto', h: [2.6, 2.75], back: [3.9, 4.3], fx: [.9, .85], lx: [.5, .4], ly: .85, lz: -6, zf: 1 },
 };
 function updateCamera(dt) {
-  if (S.mode === 'livre' || S.mode === 'hub' || S.mode === 'press') { fpArm.visible = false; setFpBody(false); } // (saindo de uma partida em 1ª pessoa: o corpo e a cabeça voltam, o braço da câmera some)
+  if (S.mode === 'livre' || S.mode === 'hub' || S.mode === 'press') { fpArm.visible = false; setFpBody(false); human.fpSkinBody = false; } // (saindo de uma partida em 1ª pessoa: o corpo e a cabeça voltam, o braço da câmera some)
   if (S.mode === 'livre' && livreCam(dt)) return; // modo livre da carreira: câmera própria
   if (S.mode === 'press' && pressCam(dt)) return; // cena da entrevista
   if (S.mode === 'hub' && hubCam(dt)) return; // início da carreira: o seu jogador em casa
@@ -716,10 +725,11 @@ function updateCamera(dt) {
   const fpBody = fp && !(human.skin && human.skinOn);
   setFpBody(fpBody);
   // na espera mostra a raquete em pé no canto; armando ou batendo, entra o braço animado do jogador
-  human.model.group.visible = !fp || fpBody;
+  const fpSk = fp && !!(human.skin && human.skinOn); human.fpSkinBody = fpSk; // modelo 3D: o seu corpo aparece (mão livre, pés), sem a cabeça e o braço da raquete
+  human.model.group.visible = !fp || fpBody || fpSk;
   // 1ª pessoa: sempre o braço da câmera (com a sua raquete); os braços do corpo somem (não aparecem do nada nem trocam de raquete)
   human.model.armR.el.visible = !fpBody; human.model.armL.el.visible = !fpBody;
-  fpArm.visible = fp;
+  fpArm.visible = fp && !fpSk; // (modelo 3D: o braço e a raquete do próprio corpo, com todos os golpes)
   if (S.mode === 'menu' && S.menuHero) {
     // tela inicial: o seu jogador em destaque, do lado direito da tela (a câmera fica à frente dele e balança devagar)
     S.orbit += dt * .22; const hp = human.pos, hh = (human.height || 1.8), sg = human.team === 0 ? 1 : -1;
@@ -738,13 +748,15 @@ function updateCamera(dt) {
     tmpB.set(human.pos.x * V.lx[d], V.ly + hb, bz + V.lz); camLook.lerp(tmpB, k);
   } else {
     const bob = Math.abs(Math.sin(human.gait)) * .025 * Math.min(1, Math.hypot(human.vel.x, human.vel.z) / 4);
-    if (fpBodyOn) { human.model.headG.localToWorld(_eye.set(-.04, .11, -.06)); camPos.copy(_eye); }
+    // olhos na cabeça do jogador: a altura acompanha a altura dele (e o agachar, o pulo do smash, o peixinho)
+    if (fpBodyOn || fpSk) { human.model.headG.localToWorld(_eye.set(-.04, .11, -.06)); camPos.copy(_eye); }
     else camPos.set(human.pos.x, (human.model.hips.position.y + .78) * hScale(human) + bob + human.model.group.position.y * .8, human.pos.z + .05);
     // direção base: quadra adversária; quando a bola vem para você, a cabeça segue a bola (até olhar para cima no smash)
     tmpB.set(human.pos.x * .6, 1.35, human.pos.z - 9).sub(camPos).normalize();
     let yaw = Math.atan2(tmpB.x, -tmpB.z), pitch = Math.asin(clamp(tmpB.y, -1, 1));
     const live = ball.state === 'live' || ball.state === 'toss' || ball.state === 'dead';
-    const w = !live ? 0 : (ball.state === 'live' && S.lastTeam === 1) ? .92 : ball.state === 'toss' ? .6 : .45;
+    const myToss = ball.state === 'toss' && S.serverPlayer === human; // seu saque: olha a bola subir no lançamento
+    const w = !live ? 0 : (ball.state === 'live' && S.lastTeam === 1) ? .92 : myToss ? 1 : ball.state === 'toss' ? .6 : .45;
     if (w > 0) {
       tmpA.copy(ball.pos).sub(camPos);
       if (tmpA.lengthSq() > 1e-4) {
@@ -753,11 +765,22 @@ function updateCamera(dt) {
         yaw = lerp(yaw, by, w); pitch = lerp(pitch, bp, w);
       }
     }
+    // golpe com o braço do próprio corpo (modelo 3D): o olhar acompanha um pouco a raquete, para o golpe aparecer na tela
+    if (fpSk && (human.swing.t >= 0 || human.debug) && human.skin) {
+      tmpA.copy(human.skin.racket.position).sub(camPos);
+      if (tmpA.lengthSq() > 1e-4) { tmpA.normalize(); const ry2 = clamp(Math.atan2(tmpA.x, -tmpA.z), -1.35, 1.35), rp = clamp(Math.asin(clamp(tmpA.y, -1, 1)), -1.15, 1.25);
+        yaw = lerp(yaw, ry2, .55); pitch = lerp(pitch, rp, .75); }
+    }
     const kk = 1 - Math.exp(-dt * 9);
     S.fpYaw = (S.fpYaw === undefined || !isFinite(S.fpYaw)) ? yaw : S.fpYaw + (yaw - S.fpYaw) * kk;
     S.fpPitch = (S.fpPitch === undefined || !isFinite(S.fpPitch)) ? pitch : S.fpPitch + (pitch - S.fpPitch) * kk;
+    if (S.fpKick > 0) { S.fpKick = Math.max(0, S.fpKick - dt * 4); pitch = S.fpPitch - S.fpKick * .05; camPos.y -= S.fpKick * .025; } else pitch = S.fpPitch;
     const cp = Math.cos(S.fpPitch);
-    camLook.set(camPos.x + Math.sin(S.fpYaw) * cp * 5, camPos.y + Math.sin(S.fpPitch) * 5, camPos.z - Math.cos(S.fpYaw) * cp * 5);
+    camLook.set(camPos.x + Math.sin(S.fpYaw) * cp * 5, camPos.y + Math.sin(pitch) * 5, camPos.z - Math.cos(S.fpYaw) * cp * 5);
+    // inclinação da cabeça: no smash (para o lado do braço) e no peixinho (para o lado do mergulho)
+    const sw = human.swing, sm = sw.t >= 0 && sw.type === 'smash' ? Math.sin(clamp(sw.t / sw.dur, 0, 1) * Math.PI) * .07 * (human.lefty ? 1 : -1) : 0;
+    const dv = human.dive ? -Math.sign(human.dive.dx || 0) * .3 * Math.sin(clamp(human.dive.t / (human.dive.dur || .9), 0, 1) * Math.PI) : 0;
+    S.fpRoll = (S.fpRoll || 0) + (sm + dv - (S.fpRoll || 0)) * (1 - Math.exp(-dt * 10));
   }
   if (!isFinite(camPos.x + camPos.y + camPos.z)) camPos.set(0, 3.4, 12);
   if (!isFinite(camLook.x + camLook.y + camLook.z)) camLook.set(0, 1, 0);
@@ -771,6 +794,7 @@ function updateCamera(dt) {
   camera.position.copy(camPos);
   if (S.shake > 0) { S.shake = Math.max(0, S.shake - dt); const s = S.shake * .12; camera.position.x += rand(-s, s); camera.position.y += rand(-s, s); }
   camera.lookAt(camLook);
+  if (fp && S.fpRoll) camera.rotateZ(S.fpRoll);
   sky.position.copy(camera.position);
   // a área de sombra acompanha a jogada
   sun.target.position.set(human.pos.x * .5, 0, human.pos.z * .3);

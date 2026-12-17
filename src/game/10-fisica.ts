@@ -462,6 +462,7 @@ function doHit(p, type, q, isServe, mod) {
   S.lastTeam = p.team; S.hitId++; S.rally++;
   const power = key === 'smash' ? 1 : key === 'drive' ? .7 : key === 'curta' ? .1 : .4;
   sndHit(power); if (NET.ev) NET.ev('hit', p, power);
+  if (p.isHuman && !p.netHuman) S.fpKick = Math.max(S.fpKick || 0, .35 + power * .65); // 1ª pessoa: tranco no impacto
   if (key === 'smash') { const mine = p.isHuman && !p.netHuman; S.shake = mine ? .25 : .1; if (mine) S.stats.smashes++; }
   $s.teams[1 - p.team].forEach(o => { o.ai.reactT = skillOf(o).react * expectK(o, key) + ((key === 'lob' || key === 'curta') && !isServe && !pop && !o.isHuman ? lobSurprise(o, !!spec.kick, key) : 0); if (o.splitFor !== S.hitId - 1) o.split = .26; }); // quem já deu o split no smash não repete
   p.swing.type = isServe ? 'smash' : type; p.swing.hit = true;

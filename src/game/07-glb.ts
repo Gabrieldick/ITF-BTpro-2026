@@ -581,6 +581,8 @@ function driveSkin(p) {
     k.racket.position.copy(_kU).addScaledVector(_ry, .075);
   } else { H.getWorldPosition(_kU); m.racket.getWorldPosition(_k3); m.armR.wrist.getWorldPosition(_k2); k.racket.position.copy(_k3).add(_kU).sub(_k2); }
   k.racket.quaternion.copy(_kR2);
+  // 1ª pessoa com o modelo 3D: só a cabeça some (a câmera está nos olhos); os braços e a raquete são os do corpo, com as mesmas animações da 3ª pessoa
+  if (B.Head) B.Head.scale.setScalar(p.fpSkinBody ? .001 : 1);
   // mão livre: dedos meio fechados (relaxada)
   if (Ho) for (const F of Ho.fingers) { CURL.q.setFromAxisAngle(F.ax, CURL.relax * (F.thumb ? .5 : 1) * CURL.sign); F.b.quaternion.multiply(CURL.q); F.b.updateMatrixWorld(true); }
 }
