@@ -202,7 +202,7 @@ function srvStyle(p, pose, u) {
 }
 // prévia animada (editor da carreira): anima e move o modelo realista de um jogador que não está em quadra
 S.previewAnim = (p, dt) => { animateAthlete(p, dt); if (p.skin) driveSkin(p); };
-const FP_RDY = { up: 0, fwd: 0, side: 0, back: 0 }; (window as any).__fpRdy = FP_RDY;
+const FP_RDY = { up: -.07, fwd: 0, side: .12, back: .78 }; (window as any).__fpRdy = FP_RDY;
 function animateAthlete(p, dt) {
   const m = p.model; let pose = p.poseT || (p.poseT = newPose());
   const sp = Math.hypot(p.vel.x, p.vel.z), run = clamp(sp / 4.2, 0, 1);
@@ -730,6 +730,7 @@ function updateCamera(dt) {
   const fpBody = fp && !(human.skin && human.skinOn);
   setFpBody(fpBody);
   // na espera mostra a raquete em pé no canto; armando ou batendo, entra o braço animado do jogador
+  human.fpBk = lerp(human.fpBk || 0, fp ? (human.grip2 || 0) : 0, Math.min(1, dt * 5)); // a câmera recua na espera e volta devagar ao rosto no golpe
   { const nr = fp ? .02 : .08; if (camera.near !== nr) { camera.near = nr; camera.updateProjectionMatrix(); } } // 1ª pessoa: a raquete perto do rosto (saque) não é cortada
   const fpSk = fp && !!(human.skin && human.skinOn); human.fpSkinBody = fpSk; // modelo 3D: o seu corpo aparece (mão livre, pés), sem a cabeça e o braço da raquete
   human.model.group.visible = !fp || fpBody || fpSk;
@@ -755,7 +756,7 @@ function updateCamera(dt) {
   } else {
     const bob = Math.abs(Math.sin(human.gait)) * .025 * Math.min(1, Math.hypot(human.vel.x, human.vel.z) / 4);
     // olhos na cabeça do jogador: a altura acompanha a altura dele (e o agachar, o pulo do smash, o peixinho)
-    if (fpBodyOn || fpSk) { human.model.headG.localToWorld(_eye.set(-.04, .11, -.06 + (fpSk ? FP_RDY.back * (human.grip2 || 0) : 0))); camPos.copy(_eye); }
+    if (fpBodyOn || fpSk) { human.model.headG.localToWorld(_eye.set(-.04, .11, -.06 + (fpSk ? FP_RDY.back * (human.fpBk || 0) : 0))); camPos.copy(_eye); }
     else camPos.set(human.pos.x, (human.model.hips.position.y + .78) * hScale(human) + bob + human.model.group.position.y * .8, human.pos.z + .05);
     // direção base: quadra adversária; quando a bola vem para você, a cabeça segue a bola (até olhar para cima no smash)
     tmpB.set(human.pos.x * .6, 1.35, human.pos.z - 9).sub(camPos).normalize();
