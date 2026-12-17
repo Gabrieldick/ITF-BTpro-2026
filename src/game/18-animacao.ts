@@ -202,7 +202,7 @@ function srvStyle(p, pose, u) {
 }
 // prévia animada (editor da carreira): anima e move o modelo realista de um jogador que não está em quadra
 S.previewAnim = (p, dt) => { animateAthlete(p, dt); if (p.skin) driveSkin(p); };
-const FP_RDY = { up: -.07, fwd: 0, side: 0, back: 0, lift: 0, tilt: 0 }; (window as any).__fpRdy = FP_RDY; // 1ª pessoa: o ponto de vista fica sempre nos olhos do boneco
+const FP_RDY = { up: -.1, fwd: 0, side: -.08, back: 0, lift: 0, tilt: .5 }; (window as any).__fpRdy = FP_RDY; // 1ª pessoa: o ponto de vista fica sempre nos olhos do boneco
 function animateAthlete(p, dt) {
   const m = p.model; let pose = p.poseT || (p.poseT = newPose());
   const sp = Math.hypot(p.vel.x, p.vel.z), run = clamp(sp / 4.2, 0, 1);

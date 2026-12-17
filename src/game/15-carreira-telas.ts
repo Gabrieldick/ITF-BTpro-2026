@@ -1427,10 +1427,10 @@ function syncAssistButtons() {
   $('btnBall').querySelector('b').textContent = (BALL_STYLES[S.settings.ballStyle || 'laranja'] || BALL_STYLES.laranja).nome.replace(' (padrão)', '').toLowerCase();
 }
 function adjustFov(d) {
-  S.settings.fovFp = clamp((S.settings.fovFp || 72) + d, 55, 110); saveSettings(); applyCam();
-  feedback('FOV ' + S.settings.fovFp + '°', S.settings.cam === '1p' ? '1ª PESSOA' : 'VALE NA 1ª PESSOA', null);
+  S.settings.fovFp2 = clamp((S.settings.fovFp2 || 95) + d, 55, 110); saveSettings(); applyCam();
+  feedback('FOV ' + S.settings.fovFp2 + '°', S.settings.cam === '1p' ? '1ª PESSOA' : 'VALE NA 1ª PESSOA', null);
 }
-$('fovFp').addEventListener('input', e => { S.settings.fovFp = +e.target.value; $('fovFpV').textContent = e.target.value + '°'; saveSettings(); applyCam(); });
+$('fovFp').addEventListener('input', e => { S.settings.fovFp2 = +e.target.value; $('fovFpV').textContent = e.target.value + '°'; saveSettings(); applyCam(); });
 function toggleAssist(k) {
   S.settings[k] = !S.settings[k]; saveSettings(); syncAssistButtons();
   feedback('ASSISTÊNCIA', (k === 'assistMove' ? 'SEGUIR A BOLA ' : 'MARCADOR ') + (S.settings[k] ? 'LIGADO' : 'DESLIGADO'), null);

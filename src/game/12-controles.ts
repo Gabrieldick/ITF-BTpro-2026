@@ -588,11 +588,11 @@ if (isMobile) enableTouch();
 addEventListener('touchstart', () => { if (!isTouch()) enableTouch(); }, { passive: true, once: true });
 function applyCam() {
   // valores salvos (aparelho/nuvem) dentro das faixas dos controles: um número fora delas (ou inválido) estragava a câmera
-  { const c = (k, a, b, d) => { const v = +S.settings[k]; S.settings[k] = Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }; c('camDist', 60, 170, 120); c('camHeight', 40, 250, 75); c('fovFp', 55, 110, 72); }
+  { const c = (k, a, b, d) => { const v = +S.settings[k]; S.settings[k] = Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : d; }; c('camDist', 60, 170, 120); c('camHeight', 40, 250, 75); c('fovFp2', 55, 110, 95); }
   const fp = S.settings.cam === '1p';
   el.btnCam.firstChild.textContent = fp ? '1ª pessoa' : '3ª · ' + (CAM3[S.settings.cam3] || CAM3.padrao).nome;
-  camera.fov = fp ? (S.settings.fovFp || 72) : (dupla() ? 58 : 55); camera.updateProjectionMatrix();
-  const r = $('fovFp'); if (r) { r.value = S.settings.fovFp || 72; $('fovFpV').textContent = r.value + '°'; }
+  camera.fov = fp ? (S.settings.fovFp2 || 95) : (dupla() ? 58 : 55); camera.updateProjectionMatrix();
+  const r = $('fovFp'); if (r) { r.value = S.settings.fovFp2 || 95; $('fovFpV').textContent = r.value + '°'; }
   // os controles de distância/altura existem no menu e na pausa; todos mostram o mesmo valor
   [['camDist', 'camDist'], ['pCamDist', 'camDist'], ['camHeight', 'camHeight'], ['pCamHeight', 'camHeight']].forEach(([id, k]) => { const e = $(id); if (e) { e.value = S.settings[k] || 100; $(id + 'V').textContent = e.value + '%'; } });
 }
