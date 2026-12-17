@@ -492,6 +492,7 @@ function jointPos(S, T, pole, L1, L2, out) {
 const _kR2 = new THREE.Quaternion(), _rx = new V3(), _ry = new V3(), _rz = new V3();
 const _kMa = new THREE.Matrix4(), _ku = new V3(), _kl = new V3(), _kh = new V3(), _kx = new V3();
 // orienta o osso (no mundo) para que a direção do filho seja u e o eixo da dobra seja h
+const GRIP2 = { fs: 1, ps: 1, at: .25 };
 function orientBone(bone, L, u, h) {
   _kx.crossVectors(u, h); _kMa.makeBasis(u, h, _kx).multiply(L.mi); _kq.setFromRotationMatrix(_kMa);
   bone.parent.getWorldQuaternion(_kq3); _kq3.invert().multiply(_kq); bone.quaternion.copy(_kq3); bone.updateMatrixWorld(true);
@@ -513,6 +514,18 @@ function limbIK(upper, lower, end, rS, rM, rE, L1, L2, rigLen, scaleTarget, yOff
   if (Lu.h) { if (Lu.h.dot(_kh) < .2) _kh.lerp(Lu.h, .5).normalize(); Lu.h.copy(_kh); } else Lu.h = _kh.clone(); // sem virar de um quadro para o outro
   orientBone(upper, Lu, _ku, _kh);
   orientBone(lower, Ll, _kl, _kh);
+}
+// IK do braço até um ponto do mundo (a mão livre vai ao coração da raquete na espera)
+const _gT = new V3(), _gW = new V3(), _gE = new V3(), _gF = new V3(), _gP = new V3(), _gq = new THREE.Quaternion(), _gq2 = new THREE.Quaternion();
+function armTo(upper, lower, T, L1, L2, Lu, Ll) {
+  upper.getWorldPosition(_kU); lower.getWorldPosition(_kM);
+  _kP.addVectors(_kU, T).multiplyScalar(.5); _kP.subVectors(_kM, _kP).normalize(); _kP.y -= 2.5; // cotovelo para baixo, perto do corpo
+  jointPos(_kU, T, _kP, L1, L2, _kJ);
+  _ku.subVectors(_kJ, _kU).normalize(); _kl.subVectors(T, _kJ).normalize();
+  _kh.crossVectors(_ku, _kl); _kh.addScaledVector(_ku, -_kh.dot(_ku));
+  if (_kh.lengthSq() < 1e-6) { if (Lu.h) _kh.copy(Lu.h); else return; }
+  _kh.normalize(); if (Lu.h && Lu.h.dot(_kh) < 0) _kh.negate();
+  orientBone(upper, Lu, _ku, _kh); orientBone(lower, Ll, _kl, _kh);
 }
 function driveSkin(p) {
   const k = p.skin, m = p.model, B = k.B;
@@ -583,8 +596,20 @@ function driveSkin(p) {
   k.racket.quaternion.copy(_kR2);
   // 1ª pessoa com o modelo 3D: só a cabeça some (a câmera está nos olhos); os braços e a raquete são os do corpo, com as mesmas animações da 3ª pessoa
   if (B.Head) B.Head.scale.setScalar(p.fpSkinBody ? .001 : 1);
-  // mão livre: dedos meio fechados (relaxada)
-  if (Ho) for (const F of Ho.fingers) { CURL.q.setFromAxisAngle(F.ax, CURL.relax * (F.thumb ? .5 : 1) * CURL.sign); F.b.quaternion.multiply(CURL.q); F.b.updateMatrixWorld(true); }
+  // espera: a mão livre segura o coração da raquete (pronta para o backhand), envolvendo a garganta pelo outro lado
+  const g2 = Math.min(1, p.grip2 || 0), hO = B[O + 'Hand'];
+  if (g2 > .02 && Ho && hO && k.lim[O + 'Arm']) {
+    const sg = L ? -1 : 1;
+    _gF.copy(_rx).multiplyScalar(-CURL.sx * sg * GRIP2.fs);                                   // dedos atravessando a garganta
+    _gP.copy(_rz).multiplyScalar(-CURL.ps * sg * GRIP2.ps); _gP.addScaledVector(_gF, -_gP.dot(_gF)).normalize(); // palma contra a raquete, do lado oposto
+    _gT.copy(k.racket.position).addScaledVector(_ry, -GRIP2.at).addScaledVector(_gF, -Ho.len * CURL.fist).addScaledVector(_gP, -CURL.pd);
+    hO.getWorldPosition(_gW); _gW.lerp(_gT, g2);
+    armTo(B[O + 'Arm'], B[O + 'ForeArm'], _gW, aO[0], aO[1], k.lim[O + 'Arm'], k.lim[O + 'ForeArm']);
+    _gq.copy(hO.quaternion); orientBone(hO, Ho, _gF, _gP); _gq2.copy(hO.quaternion); hO.quaternion.copy(_gq).slerp(_gq2, g2); hO.updateMatrixWorld(true);
+  }
+  // mão livre: dedos meio fechados (relaxada); segurando a raquete, fecham em volta da garganta
+  if (Ho) for (const F of Ho.fingers) { const c = F.thumb ? CURL.relax * .5 + (CURL.thumb[F.j - 1] - CURL.relax * .5) * g2 : CURL.relax + (CURL.grip[F.j - 1] * .85 - CURL.relax) * g2;
+    CURL.q.setFromAxisAngle(F.ax, c * CURL.sign); F.b.quaternion.multiply(CURL.q); F.b.updateMatrixWorld(true); }
 }
 // canhoto = modelo desenhado espelhado (o modelo 3D troca os lados em driveSkin)
 function applyLefty(p) {
@@ -909,4 +934,4 @@ function updateParticles(dt) {
   pGeo.attributes.position.needsUpdate = true;
 }
 
-export { faceOf, EYE_COLS, jointPos, orientBone, makeServePreview, makePreview, PALM, greenWave, drawBall, BALL_STYLES, setBallStyle, CURL, GLB, RING_MATE, RING_MINE, TRAIL_N, applyPlayerStyle, applyRackets, assignCharacters, b64Buf, ball, ballMesh, ballShadow, clearPrints, driveSkin, fpArm, fpWrist, landRing, loadModels, particles, puff, sparkle, reachRing, resetTrail, stamp, ballMark, diveMark, scuffMark, trail, trailGeo, trailPos, updateParticles };
+export { GRIP2, faceOf, EYE_COLS, jointPos, orientBone, makeServePreview, makePreview, PALM, greenWave, drawBall, BALL_STYLES, setBallStyle, CURL, GLB, RING_MATE, RING_MINE, TRAIL_N, applyPlayerStyle, applyRackets, assignCharacters, b64Buf, ball, ballMesh, ballShadow, clearPrints, driveSkin, fpArm, fpWrist, landRing, loadModels, particles, puff, sparkle, reachRing, resetTrail, stamp, ballMark, diveMark, scuffMark, trail, trailGeo, trailPos, updateParticles };

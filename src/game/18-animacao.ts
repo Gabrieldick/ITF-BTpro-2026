@@ -601,7 +601,6 @@ function animateAthlete(p, dt) {
   if (noRk) { const am = (.06 + .14 * run) * (1 - p.idl), br = Math.sin(p.gT * 1.3) * .012 * p.idl; _e.set(.25 - .05 * run, -.04 + .1 * run + br, -.04 + Math.cos(p.gait) * am); _c.copy(_e); _b.set(.5, -.1, 1); } // parado: braço solto ao lado do corpo, respirando
   if (RD && RD.k === 'swim') { const a = RD.ph; _c.set(.17 + Math.max(0, -Math.sin(a)) * .12, .2 + .5 * Math.cos(a), -.27 * Math.sin(a)); _b.set(1, 0, .3); } // braçada: estica à frente, puxa por baixo do corpo, volta por cima da água
   else if (RD) { if (RD.k === 'bike') { _c.set(.23, -.02, -.44); _b.set(.7, -.4, .4); } else { const sw = Math.sin(RD.t * 1.7) * .05; _c.set(.42, -.12 + RD.air * .3 + sw, -.06); _b.set(.3, -1, .2); } }
-  if (p.fpSkinBody) { const f = swingU < 0 ? 1 : .5; _c.z -= .12 * f; _c.y += .07 * f; _c.x += .04 * f; } // 1ª pessoa: braço da raquete um pouco mais esticado à frente (a raquete aparece mais alta)
   armIK(p, m.armR, shR, _c, _b);
   { const rl = swingU < 0 && !p.charging ? (p.rlx || 0) : 0; let wx = lerp(pose.wx, RLX_WX, rl), wr = lerp(pose.wr, RLX_WR, rl);
     if (noRk) { wx = .15; wr = 0; } // mão relaxada, sem girar a raquete que não está ali
@@ -633,6 +632,8 @@ function animateAthlete(p, dt) {
     _c.lerp(_e, p.idl); }
   if (RD && RD.k === 'swim') { const a = RD.ph + Math.PI; _c.set(-.17 - Math.max(0, -Math.sin(a)) * .12, .2 + .5 * Math.cos(a), -.27 * Math.sin(a)); _b.set(-1, 0, .3); }
   else if (RD) { if (RD.k === 'bike') { _c.set(-.23, -.02, -.44); _b.set(-.7, -.4, .4); } else { const sw = Math.sin(RD.t * 1.7 + 1) * .05; _c.set(-.42, -.1 + RD.air * .3 + sw, .06); _b.set(-.3, -1, .2); } }
+  { const gk = swingU < 0 && !p.charging && !noRk && !RD && !celPh && lsW <= 0 && tiltK <= .05 && diveK <= .05 && !pgDir ? (1 - p.idl) * (1 - (p.rlx || 0)) * (1 - clamp((run - .35) / .4, 0, 1)) * (1 - clamp((p.prep || 0) * 3, 0, 1)) * (1 - (p.twoH || 0)) : 0;
+    p.grip2 = lerp(p.grip2 || 0, gk, 1 - Math.exp(-dt * 12)); } // espera: a mão livre vai ao coração da raquete (modelo 3D)
   armIK(p, m.armL, shL, _c, _b);
   m.armL.wrist.rotation.set(.2, 0, 0);
   // cabeça acompanha a bola
