@@ -601,6 +601,7 @@ function animateAthlete(p, dt) {
   if (noRk) { const am = (.06 + .14 * run) * (1 - p.idl), br = Math.sin(p.gT * 1.3) * .012 * p.idl; _e.set(.25 - .05 * run, -.04 + .1 * run + br, -.04 + Math.cos(p.gait) * am); _c.copy(_e); _b.set(.5, -.1, 1); } // parado: braço solto ao lado do corpo, respirando
   if (RD && RD.k === 'swim') { const a = RD.ph; _c.set(.17 + Math.max(0, -Math.sin(a)) * .12, .2 + .5 * Math.cos(a), -.27 * Math.sin(a)); _b.set(1, 0, .3); } // braçada: estica à frente, puxa por baixo do corpo, volta por cima da água
   else if (RD) { if (RD.k === 'bike') { _c.set(.23, -.02, -.44); _b.set(.7, -.4, .4); } else { const sw = Math.sin(RD.t * 1.7) * .05; _c.set(.42, -.12 + RD.air * .3 + sw, -.06); _b.set(.3, -1, .2); } }
+  if (p.fpSkinBody) { const f = swingU < 0 ? 1 : .5; _c.z -= .12 * f; _c.y += .07 * f; _c.x += .04 * f; } // 1ª pessoa: braço da raquete um pouco mais esticado à frente (a raquete aparece mais alta)
   armIK(p, m.armR, shR, _c, _b);
   { const rl = swingU < 0 && !p.charging ? (p.rlx || 0) : 0; let wx = lerp(pose.wx, RLX_WX, rl), wr = lerp(pose.wr, RLX_WR, rl);
     if (noRk) { wx = .15; wr = 0; } // mão relaxada, sem girar a raquete que não está ali
@@ -766,10 +767,12 @@ function updateCamera(dt) {
       }
     }
     // golpe com o braço do próprio corpo (modelo 3D): o olhar acompanha um pouco a raquete, para o golpe aparecer na tela
-    if (fpSk && (human.swing.t >= 0 || human.debug) && human.skin) {
+    const hsw = human.swing, hu = hsw.t >= 0 ? clamp(hsw.t / (hsw.dur || .5), 0, 1) : 0;
+    const rw = human.debug ? 1 : hsw.t >= 0 && !/^saque/.test(hsw.var || '') ? 1 - smooth(.45, .8, hu) : 0; // no saque não (o olhar segue a bola); depois do contato o olhar volta devagar
+    if (fpSk && rw > 0 && human.skin) {
       tmpA.copy(human.skin.racket.position).sub(camPos);
       if (tmpA.lengthSq() > 1e-4) { tmpA.normalize(); const ry2 = clamp(Math.atan2(tmpA.x, -tmpA.z), -1.35, 1.35), rp = clamp(Math.asin(clamp(tmpA.y, -1, 1)), -1.15, 1.25);
-        yaw = lerp(yaw, ry2, .55); pitch = lerp(pitch, rp, .75); }
+        const sk = hsw.type === 'smash' ? .5 : 1; yaw = lerp(yaw, ry2, .55 * rw * sk); pitch = lerp(pitch, rp, .75 * rw * sk); } // (no smash, metade: a raquete passa rápido por cima)
     }
     const kk = 1 - Math.exp(-dt * 9);
     S.fpYaw = (S.fpYaw === undefined || !isFinite(S.fpYaw)) ? yaw : S.fpYaw + (yaw - S.fpYaw) * kk;
@@ -778,7 +781,7 @@ function updateCamera(dt) {
     const cp = Math.cos(S.fpPitch);
     camLook.set(camPos.x + Math.sin(S.fpYaw) * cp * 5, camPos.y + Math.sin(pitch) * 5, camPos.z - Math.cos(S.fpYaw) * cp * 5);
     // inclinação da cabeça: no smash (para o lado do braço) e no peixinho (para o lado do mergulho)
-    const sw = human.swing, sm = sw.t >= 0 && sw.type === 'smash' ? Math.sin(clamp(sw.t / sw.dur, 0, 1) * Math.PI) * .07 * (human.lefty ? 1 : -1) : 0;
+    const sw = human.swing, sm = sw.t >= 0 && sw.type === 'smash' && !/^saque/.test(sw.var || '') ? Math.sin(clamp(sw.t / sw.dur, 0, 1) * Math.PI) * .035 * (human.lefty ? 1 : -1) : 0;
     const dv = human.dive ? -Math.sign(human.dive.dx || 0) * .3 * Math.sin(clamp(human.dive.t / (human.dive.dur || .9), 0, 1) * Math.PI) : 0;
     S.fpRoll = (S.fpRoll || 0) + (sm + dv - (S.fpRoll || 0)) * (1 - Math.exp(-dt * 10));
   }
