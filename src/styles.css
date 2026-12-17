@@ -1636,3 +1636,7 @@ body.hud-clean:not(.touch):not(.in-menu) #tr::after { content: 'H mostra as info
 .mis-hud small { font: 800 13px var(--f-ui); }
 .mis-hud small.ok { color: #9be15d; } .mis-hud small.no { color: #ff9b9b; font-weight: 600; }
 .mis-hud em { font: 800 12px var(--f-ui); color: #9be15d; font-style: normal; }
+
+#mateCall { position: fixed; z-index: 6; transform: translate(-50%, -100%); pointer-events: none; padding: 6px 12px; border-radius: 14px 14px 14px 4px; font: 800 14px/1 var(--f-num, sans-serif); letter-spacing: .04em; color: #fff; background: rgba(30, 150, 80, .94); box-shadow: 0 3px 10px rgba(0,0,0,.3); white-space: nowrap; }
+#mateCall[data-s="out"] { background: rgba(214, 40, 40, .94); }
+#mateCall[hidden] { display: none; }

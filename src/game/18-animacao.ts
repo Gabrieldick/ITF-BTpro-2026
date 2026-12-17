@@ -43,6 +43,24 @@ function hudHints(incoming) {
     if (lw.dataset.s !== st) { lw.dataset.s = st; lw.hidden = !st; lw.textContent = st === 'out' ? 'FORA DA QUADRA' : 'PERTO DA LINHA'; }
   }
 }
+// parceiro avisa no lob: "Fora!" (deixa) ou "Joga!" (dentro), olhando para onde a bola vai cair; pode errar na bola rente
+const MCALL = { id: -1, t: 0 };
+function mateCall(incoming, dt) {
+  const bx = $('mateCall'); if (!bx) return;
+  const mate = $s.teams && $s.teams[0] && $s.teams[0].find(p => p !== human);
+  if (incoming && mate && S.settings.mateCall !== false && !S.spectate && dupla() && MCALL.id !== S.hitId && (ball.apex || 0) >= 3.8 && ball.vel.y < 0 && ball.pos.y < 3.2) {
+    MCALL.id = S.hitId; const l = predictLanding(), hw = HALF_W.dupla + C.ballR;
+    const dx = hw - Math.abs(l.x), dz = C.halfL + C.ballR - l.z, d = Math.min(dx, dz); // > 0 dentro; < 0 fora
+    if (l.z > 0 && d < 1.4) { // só avisa quando a bola vem perto da linha
+      const lv = mate.char ? attrOf(mate.char.a, 'leitura') : 75, err = Math.abs(d) < .25 ? clamp((100 - lv) / 100 * (1 - Math.abs(d) / .25) * .6, 0, .35) : 0;
+      const out = (d < 0) !== (Math.random() < err);
+      bx.textContent = out ? 'Fora! Deixa!' : 'Joga!'; bx.dataset.s = out ? 'out' : 'in'; MCALL.t = 1.3; MCALL.p = mate;
+    }
+  }
+  if (MCALL.t > 0) { MCALL.t -= dt; const p = MCALL.p; _pv.set(p.pos.x, (p.height || 1.8) + .85, p.pos.z).project(camera);
+    const show = MCALL.t > 0 && _pv.z < 1; if (show) { bx.style.left = ((_pv.x + 1) / 2 * 100) + '%'; bx.style.top = ((1 - _pv.y) / 2 * 100) + '%'; } if (bx.hidden === show) bx.hidden = !show; }
+  else if (!bx.hidden) bx.hidden = true;
+}
 const RING_ERR = { id: -1, x: 0, z: 0 }; // desvio do anel de queda (noção de jogo baixa)
 function ik2(upper, lower, origin, target, pole, L1, L2) {
   _id.subVectors(target, origin);
@@ -839,7 +857,7 @@ function updateVisuals(dt) {
     landRing.material.color.copy(mine ? RING_MINE : RING_MATE); landRing.material.opacity = mine ? .8 : 1; // o do parceiro mais forte
     const pulse = (1 + Math.sin(performance.now() / 90) * .12) * rk * (mine ? 1 : 1.12); landRing.scale.set(pulse, pulse, 1);
   } else landRing.visible = false;
-  hudHints(incoming);
+  hudHints(incoming); mateCall(incoming, dt);
   const fp = S.settings.cam === '1p' && S.mode !== 'replay';
   reachRing.visible = S.mode !== 'menu' && S.mode !== 'livre' && S.mode !== 'replay' && !fp && !S.spectate;
   reachRing.position.set(human.pos.x, .02, human.pos.z);

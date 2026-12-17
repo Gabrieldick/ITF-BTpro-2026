@@ -1400,6 +1400,7 @@ $('btnSimRest').addEventListener('click', () => { setPaused(false); simulateRest
 $('btnPauseCam').addEventListener('click', () => { toggleCam(); setPaused(false); });
 $('btnAsMove').addEventListener('click', () => toggleAssist('assistMove'));
 $('btnAsMark').addEventListener('click', () => toggleAssist('assistMark'));
+$('btnAsCall').addEventListener('click', () => { S.settings.mateCall = S.settings.mateCall === false; saveSettings(); syncAssistButtons(); feedback('PARCEIRO', 'AVISO NO LOB ' + (S.settings.mateCall ? 'LIGADO' : 'DESLIGADO'), null); });
 // nome do golpe na tela: completo → discreto → desligado
 const SHOT_TXT = { completo: 'completo', discreto: 'discreto', off: 'desligado' };
 $('btnShotTxt').addEventListener('click', () => { const l = Object.keys(SHOT_TXT), cur = S.settings.shotText || 'discreto'; S.settings.shotText = l[(l.indexOf(cur) + 1) % l.length]; saveSettings(); syncAssistButtons(); });
@@ -1421,6 +1422,7 @@ $('btnBall').addEventListener('click', () => { const l = Object.keys(BALL_STYLES
 function syncAssistButtons() {
   // pausa: interruptores (ligado/desligado) e opções que giram mostrando o valor à direita
   [['btnAsMove', 'assistMove'], ['btnAsMark', 'assistMark']].forEach(([id, k]) => { const b = $(id); b.classList.toggle('on', !!S.settings[k]); b.setAttribute('aria-checked', S.settings[k] ? 'true' : 'false'); });
+  { const b = $('btnAsCall'), on = S.settings.mateCall !== false; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }
   $('btnShotTxt').querySelector('b').textContent = SHOT_TXT[S.settings.shotText || 'discreto'];
   $('btnBall').querySelector('b').textContent = (BALL_STYLES[S.settings.ballStyle || 'laranja'] || BALL_STYLES.laranja).nome.replace(' (padrão)', '').toLowerCase();
 }
