@@ -44,7 +44,7 @@ function hudHints(incoming) {
   }
 }
 // parceiro avisa no lob: "Fora!" (deixa) ou "Joga!" (dentro), olhando para onde a bola vai cair; pode errar na bola rente
-const MCALL = { id: -1, t: 0 };
+const MCALL = { id: -1, t: 0, who: -1 };
 // a fala do aviso (voz do navegador, curta e rápida; respeita o volume de vozes)
 function callVoice(text, mate) {
   try { if (typeof speechSynthesis === 'undefined' || S.muted || S.settings.voices === false) return; const vs = S.settings.vol || {}, v = clamp((vs.master == null ? 1 : vs.master) * (vs.voz == null ? .9 : vs.voz), 0, 1); if (v <= 0) return;
@@ -66,6 +66,9 @@ function mateCall(incoming, dt) {
       { const y = ball.pos.y - C.ballR, vy = ball.vel.y, g = 9.81; MCALL.t = clamp((vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * y))) / g + .5, 1.3, 4); } // fica até a bola cair
     }
   }
+  // 1ª pessoa: de quem é a bola — o parceiro grita "Minha!" ou "Sua!" assim que a bola vem para o lado de vocês
+  if (incoming && mate && S.settings.cam === '1p' && S.settings.mateCall !== false && !S.spectate && dupla() && MCALL.who !== S.hitId && MCALL.id !== S.hitId && ball.pos.z > -2.5) {
+    const a = assignee(0); if (a) { MCALL.who = S.hitId; const mineB = a === human; MCALL.txt = mineB ? 'Sua!' : 'Minha!'; bx.dataset.s = mineB ? 'in' : 'mate'; MCALL.p = mate; MCALL.t = 1.1; callVoice(MCALL.txt, mate); } }
   if (MCALL.t > 0) { MCALL.t -= dt; const p = MCALL.p; _pv.set(p.pos.x, (p.height || 1.8) + .85, p.pos.z).project(camera);
     // com a câmera subindo atrás do lob o parceiro sai da tela: aí o aviso fica fixo embaixo, no meio, com o nome dele
     const show = MCALL.t > 0, onScr = _pv.z < 1 && Math.abs(_pv.x) < .92 && _pv.y > -.85 && _pv.y < .8;
