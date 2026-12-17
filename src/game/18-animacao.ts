@@ -227,7 +227,7 @@ function animateAthlete(p, dt) {
     // terminação no ritmo de cada golpe: depois do contato a pose anda mais devagar nos golpes grandes (rate < 1) e continua
     // depois do fim do golpe no jogo (p.tail, abaixo) — nada de voltar de uma vez para a espera
     if (p.swing.hit && p.contact && p.swCuId !== p.contact.hitId) { p.swCuId = p.contact.hitId; p.swCu = p.contact.u; }
-    const rate = tailRate(ak) * (/^(curta|toque)/.test(ak) ? .82 : 1), cu = p.swing.hit ? (p.swCu ?? .45) : 1, au = swingU > cu ? Math.min(1, cu + (swingU - cu) * rate) : swingU;
+    const rate = tailRate(ak) * (/^(curta|toque)/.test(ak) ? .82 : 1) * (p.fpSkinBody ? .6 : 1), cu = p.swing.hit ? (p.swCu ?? .45) : 1, au = swingU > cu ? Math.min(1, cu + (swingU - cu) * rate) : swingU;
     poseAt(ACT[ak], uOf(ak), au, pose); p.animK = 'swing'; p.animU = au; p.animAk = ak; p.animMir = mirror;
     if (!p.swSty || swingU < (p.swU0 ?? 1) - .2 || p.swSty.ak !== ak) { p.swSty = pickStyle(ak, p.char) || {}; p.swSty.ak = ak; } p.swU0 = swingU; styleSwing(pose, ak, au, p.swSty);
     if (p.swing.hit) smFinish(p, ak, au, cu, pose);
@@ -775,13 +775,13 @@ function updateCamera(dt) {
     }
     // golpe com o braço do próprio corpo (modelo 3D): o olhar acompanha um pouco a raquete, para o golpe aparecer na tela
     const hsw = human.swing, hu = hsw.t >= 0 ? clamp(hsw.t / (hsw.dur || .5), 0, 1) : 0;
-    const rw = human.debug ? 1 : hsw.t >= 0 && !/^saque/.test(hsw.var || '') ? 1 - smooth(.45, .8, hu) : 0; // no saque não (o olhar segue a bola); depois do contato o olhar volta devagar
+    const tl = human.tail, rw = human.debug ? 1 : hsw.t >= 0 && !/^saque/.test(hsw.var || '') ? 1 - .45 * smooth(.5, 1, hu) : tl && !/saque/.test(tl.ak || '') ? .55 * (1 - tl.au) : 0; // no saque não (o olhar segue a bola); depois do contato o olhar volta devagar
     if (fpSk && rw > 0 && human.skin) {
       tmpA.copy(human.skin.racket.position).sub(camPos);
       if (tmpA.lengthSq() > 1e-4) { tmpA.normalize(); const ry2 = clamp(Math.atan2(tmpA.x, -tmpA.z), -1.35, 1.35), rp = clamp(Math.asin(clamp(tmpA.y, -1, 1)), -1.15, 1.25);
         const sk = hsw.type === 'smash' ? .5 : 1; yaw = lerp(yaw, ry2, .55 * rw * sk); pitch = lerp(pitch, rp, .75 * rw * sk); } // (no smash, metade: a raquete passa rápido por cima)
     }
-    const kk = 1 - Math.exp(-dt * 9);
+    const kk = 1 - Math.exp(-dt * (fpSk && rw > 0 ? 6 : 9)); // 1ª pessoa: o olhar acompanha a raquete de forma contínua
     S.fpYaw = (S.fpYaw === undefined || !isFinite(S.fpYaw)) ? yaw : S.fpYaw + (yaw - S.fpYaw) * kk;
     S.fpPitch = (S.fpPitch === undefined || !isFinite(S.fpPitch)) ? pitch : S.fpPitch + (pitch - S.fpPitch) * kk;
     if (S.fpKick > 0) { S.fpKick = Math.max(0, S.fpKick - dt * 4); pitch = S.fpPitch - S.fpKick * .05; camPos.y -= S.fpKick * .025; } else pitch = S.fpPitch;
