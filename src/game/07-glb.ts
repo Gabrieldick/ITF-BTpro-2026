@@ -492,7 +492,7 @@ function jointPos(S, T, pole, L1, L2, out) {
 const _kR2 = new THREE.Quaternion(), _rx = new V3(), _ry = new V3(), _rz = new V3();
 const _kMa = new THREE.Matrix4(), _ku = new V3(), _kl = new V3(), _kh = new V3(), _kx = new V3();
 // orienta o osso (no mundo) para que a direção do filho seja u e o eixo da dobra seja h
-const GRIP2 = { fs: 1, ps: 1, at: .25 };
+const GRIP2 = { fs: 1, ps: 1, at: .25, off: .035 };
 function orientBone(bone, L, u, h) {
   _kx.crossVectors(u, h); _kMa.makeBasis(u, h, _kx).multiply(L.mi); _kq.setFromRotationMatrix(_kMa);
   bone.parent.getWorldQuaternion(_kq3); _kq3.invert().multiply(_kq); bone.quaternion.copy(_kq3); bone.updateMatrixWorld(true);
@@ -602,7 +602,7 @@ function driveSkin(p) {
     const sg = L ? -1 : 1;
     _gF.copy(_rx).multiplyScalar(-CURL.sx * sg * GRIP2.fs);                                   // dedos atravessando a garganta
     _gP.copy(_rz).multiplyScalar(-CURL.ps * sg * GRIP2.ps); _gP.addScaledVector(_gF, -_gP.dot(_gF)).normalize(); // palma contra a raquete, do lado oposto
-    _gT.copy(k.racket.position).addScaledVector(_ry, -GRIP2.at).addScaledVector(_gF, -Ho.len * CURL.fist).addScaledVector(_gP, -CURL.pd);
+    _gT.copy(k.racket.position).addScaledVector(_ry, -GRIP2.at).addScaledVector(_gF, -Ho.len * CURL.fist).addScaledVector(_gP, -CURL.pd - GRIP2.off); // palma encostada por fora da raquete, sem atravessar
     hO.getWorldPosition(_gW); _gW.lerp(_gT, g2);
     armTo(B[O + 'Arm'], B[O + 'ForeArm'], _gW, aO[0], aO[1], k.lim[O + 'Arm'], k.lim[O + 'ForeArm']);
     _gq.copy(hO.quaternion); orientBone(hO, Ho, _gF, _gP); _gq2.copy(hO.quaternion); hO.quaternion.copy(_gq).slerp(_gq2, g2); hO.updateMatrixWorld(true);
