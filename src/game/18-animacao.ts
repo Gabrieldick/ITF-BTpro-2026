@@ -757,7 +757,10 @@ function updateCamera(dt) {
   } else {
     const bob = Math.abs(Math.sin(human.gait)) * .025 * Math.min(1, Math.hypot(human.vel.x, human.vel.z) / 4);
     // olhos na cabeça do jogador: a altura acompanha a altura dele (e o agachar, o pulo do smash, o peixinho)
-    if (fpBodyOn || fpSk) { human.model.headG.localToWorld(_eye.set(-.04, .11 + (fpSk ? FP_RDY.lift * (human.fpBk || 0) : 0), -.06 + (fpSk ? FP_RDY.back * (human.fpBk || 0) : 0))); camPos.copy(_eye); }
+    if (fpBodyOn || fpSk) { human.model.headG.localToWorld(_eye.set(-.04, .11 + (fpSk ? FP_RDY.lift * (human.fpBk || 0) : 0), -.06 + (fpSk ? FP_RDY.back * (human.fpBk || 0) : 0))); camPos.copy(_eye);
+      // sem sacudir a cabeça na corrida (enjoa): a câmera segue os olhos suavizada, mais no sobe-e-desce que para os lados
+      const E = S.fpEye || (S.fpEye = _eye.clone()); if (E.distanceToSquared(_eye) > 1) E.copy(_eye);
+      const kh = 1 - Math.exp(-dt * 22), kv = 1 - Math.exp(-dt * 7); E.x += (_eye.x - E.x) * kh; E.z += (_eye.z - E.z) * kh; E.y += (_eye.y - E.y) * kv; camPos.copy(E); }
     else camPos.set(human.pos.x, (human.model.hips.position.y + .78) * hScale(human) + bob + human.model.group.position.y * .8, human.pos.z + .05);
     // direção base: quadra adversária; quando a bola vem para você, a cabeça segue a bola (até olhar para cima no smash)
     tmpB.set(human.pos.x * .6, 1.35, human.pos.z - 9).sub(camPos).normalize();
