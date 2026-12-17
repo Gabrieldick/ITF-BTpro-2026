@@ -559,7 +559,7 @@ function animateAthlete(p, dt) {
       if (fade > 0) { _g.copy(_e).sub(shR).normalize(); _e.addScaledVector(_g, -.34); _c.lerp(_e, Math.min(1, w * 1.1) * fade); }
     }
   }
-  else if (!p.charging && run > .3) { _c.z += Math.cos(p.gait) * .13 * run * lvu; _c.y += Math.abs(Math.sin(p.gait)) * .03 * run; } // braço da raquete balança pouco na corrida
+  else if (!p.charging && run > .3) { const fk = p.fpSkinBody ? .25 : 1; _c.z += Math.cos(p.gait) * .13 * run * lvu * fk; _c.y += Math.abs(Math.sin(p.gait)) * .03 * run * fk; } // braço da raquete balança pouco na corrida
   // solto: raquete desce ao lado do corpo e o braço balança (ao contrário da perna do mesmo lado)
   if (swingU < 0 && !p.charging && p.rlx > .01) { const am = .05 + .1 * run; _e.set(.27 - .05 * run, -.02 + .1 * run + Math.sin(p.gait * 2) * .012, -.1 + Math.cos(p.gait) * am); _c.lerp(_e, p.rlx); }
   _b.fromArray(pose.rp);
@@ -615,7 +615,7 @@ function animateAthlete(p, dt) {
   else if (celPh === 'up') { _c.set(-.18, 1.05, -.05); _b.set(-.8, 0, .3); }
   if (pgDir && !pgR) { _e.copy(shL).addScaledVector(pgDir, .6); _e.y += pc.kind === 'five' ? .45 : -.25; _e.z -= .12; _c.lerp(_e, pgW); } // tapa de mão no alto ou toque baixo
   // braço livre balança ao contrário da perna do mesmo lado (mais na corrida para frente/trás que na lateral)
-  if (swingU < 0 && !p.charging && run > .3 && !celPh) { _c.y += Math.sin(p.gait) * .04 * run; _c.z -= Math.cos(p.gait) * .17 * run * lvu; }
+  if (swingU < 0 && !p.charging && run > .3 && !celPh) { const fk = p.fpSkinBody ? .25 : 1; _c.y += Math.sin(p.gait) * .04 * run * fk; _c.z -= Math.cos(p.gait) * .17 * run * lvu * fk; }
   // andando solto entre os pontos: a mão livre vai ao lado do corpo e balança com o passo (sem segurar a raquete no peito)
   if (noRk && !celPh) { const am = (.06 + .14 * run) * (1 - p.idl), br = Math.sin(p.gT * 1.3 + .6) * .012 * p.idl; _e.set(-.25 + .05 * run, -.04 + .1 * run + br, -.04 - Math.cos(p.gait) * am); _c.copy(_e); _b.set(-.5, -.1, 1); }
   else if (swingU < 0 && !p.charging && p.rlx > .01 && !celPh && p.prep < .05) { const am = .06 + .12 * run; _e.set(-.27 + .05 * run, -.02 + .1 * run, -.08 - Math.cos(p.gait) * am); _c.lerp(_e, p.rlx); } // mão livre solta ao lado, balançando
@@ -635,7 +635,7 @@ function animateAthlete(p, dt) {
     _c.lerp(_e, p.idl); }
   if (RD && RD.k === 'swim') { const a = RD.ph + Math.PI; _c.set(-.17 - Math.max(0, -Math.sin(a)) * .12, .2 + .5 * Math.cos(a), -.27 * Math.sin(a)); _b.set(-1, 0, .3); }
   else if (RD) { if (RD.k === 'bike') { _c.set(-.23, -.02, -.44); _b.set(-.7, -.4, .4); } else { const sw = Math.sin(RD.t * 1.7 + 1) * .05; _c.set(-.42, -.1 + RD.air * .3 + sw, .06); _b.set(-.3, -1, .2); } }
-  { const gk = swingU < 0 && !p.charging && !noRk && !RD && !celPh && lsW <= 0 && tiltK <= .05 && diveK <= .05 && !pgDir ? (1 - p.idl) * (1 - (p.rlx || 0)) * (1 - clamp((run - .35) / .4, 0, 1)) * (1 - clamp((p.prep || 0) * 3, 0, 1)) * (1 - (p.twoH || 0)) : 0;
+  { const gk = swingU < 0 && !p.charging && !noRk && !RD && !celPh && lsW <= 0 && tiltK <= .05 && diveK <= .05 && !pgDir ? (1 - p.idl) * (1 - (p.rlx || 0)) * (p.fpSkinBody ? 1 : 1 - clamp((run - .35) / .4, 0, 1)) * (1 - clamp((p.prep || 0) * 3, 0, 1)) * (1 - (p.twoH || 0)) : 0;
     p.grip2 = lerp(p.grip2 || 0, gk, 1 - Math.exp(-dt * 12)); } // espera: a mão livre vai ao coração da raquete (modelo 3D)
   if (p.fpSkinBody) { const g = p.grip2 || 0; _c.y += FP_RDY.up * g; _c.z -= FP_RDY.fwd * g; _c.x += FP_RDY.side * g; }
   armIK(p, m.armL, shL, _c, _b);
