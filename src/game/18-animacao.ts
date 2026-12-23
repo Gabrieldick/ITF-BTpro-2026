@@ -44,31 +44,46 @@ function hudHints(incoming) {
   }
 }
 // parceiro avisa no lob: "Fora!" (deixa) ou "Joga!" (dentro), olhando para onde a bola vai cair; pode errar na bola rente
-const MCALL = { id: -1, t: 0, who: -1 };
-// a fala do aviso (voz do navegador, curta e rápida; respeita o volume de vozes)
-function callVoice(text, mate) {
-  try { if (typeof speechSynthesis === 'undefined' || S.muted || S.settings.voices === false) return; const vs = S.settings.vol || {}, v = clamp((vs.master == null ? 1 : vs.master) * (vs.voz == null ? .9 : vs.voz), 0, 1); if (v <= 0) return;
-    const u = new SpeechSynthesisUtterance(text), fem = !!(mate.char && mate.char.fem), L = speechSynthesis.getVoices().filter(x => /^pt/i.test(x.lang));
-    const g = L.filter(x => (fem ? /female|mulher|maria|luciana|francisca|vit[oó]ria|camila|helena|fernanda/i : /male|homem|daniel|ricardo|ant[oô]nio|felipe/i).test(x.name));
-    const vc = g[0] || L[0]; if (vc) { u.voice = vc; u.lang = vc.lang; } else u.lang = 'pt-BR';
-    u.rate = 1.3; u.pitch = fem ? 1.2 : .9; u.volume = v; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {}
+const MCALL = { id: -1, t: 0, who: -1, pt: -1, cel: 0, elo: false };
+// gritos gravados do parceiro (ferramentas/vozes/gritos.py): public/assets/voz/grito/<m|f>/<arquivo>.ogg; o índice diz o texto de cada um
+const GRITO = { idx: null, load: false, au: {}, cur: null, last: '', txt: { fora: 'Fora!', dentro: 'Dentro!', minha: 'Minha!', sua: 'Sua!', ponto: 'Vamos!', elogio: 'Monstro!' } };
+const gritoUrl = f => import.meta.env.BASE_URL + 'assets/voz/grito/' + f;
+function gritoLoad(g) { // baixa antes, para o grito sair na hora
+  if (!GRITO.load && typeof fetch !== 'undefined') { GRITO.load = true; fetch(gritoUrl('index.json')).then(r => r.ok ? r.json() : null).then(j => { GRITO.idx = j; }).catch(() => {}); }
+  if (GRITO.idx && GRITO.idx[g] && !GRITO.au[g]) { const o = GRITO.au[g] = {}; for (const c in GRITO.idx[g]) for (const [f] of GRITO.idx[g][c]) { const x = new Audio(gritoUrl(g + '/' + f + '.ogg')); x.preload = 'auto'; o[f] = x; } }
+}
+// sorteia um grito do tipo (uma vez, repetido ou esticado), toca respeitando som, vozes e volume, e devolve o texto do balão
+function callVoice(tipo, mate) {
+  const g = mate.char && mate.char.fem ? 'f' : 'm', L = GRITO.idx && GRITO.idx[g] && GRITO.idx[g][tipo]; if (!L || !L.length) return GRITO.txt[tipo];
+  let i = Math.floor(Math.random() * L.length); if (L[i][0] === GRITO.last && L.length > 1) i = (i + 1) % L.length; const [f, txt] = L[i]; GRITO.last = f;
+  try { const vs = S.settings.vol || {}, v = S.muted || S.settings.voices === false ? 0 : clamp((vs.master == null ? 1 : vs.master) * (vs.voz == null ? .9 : vs.voz), 0, 1), x = GRITO.au[g] && GRITO.au[g][f];
+    if (v > 0 && x) { if (GRITO.cur) GRITO.cur.pause(); GRITO.cur = x; x.currentTime = 0; x.volume = v; const pr = x.play(); if (pr) pr.catch(() => {}); } } catch (e) {}
+  return txt;
 }
 function mateCall(incoming, dt) {
   const bx = $('mateCall'); if (!bx) return;
   const mate = $s.teams && $s.teams[0] && $s.teams[0].find(p => p !== human);
+  if (mate && dupla() && S.settings.mateCall !== false) gritoLoad(mate.char && mate.char.fem ? 'f' : 'm');
   if (incoming && mate && S.settings.mateCall !== false && !S.spectate && dupla() && MCALL.id !== S.hitId && (ball.apex || 0) >= 3.8 && (ball.vel.y < 1.5 || ball.pos.z > -1)) { // logo que o lob passa do alto (ou da rede), para dar tempo de reagir
     MCALL.id = S.hitId; const l = predictLanding(), hw = HALF_W.dupla + C.ballR;
     const dx = hw - Math.abs(l.x), dz = C.halfL + C.ballR - l.z, d = Math.min(dx, dz); // > 0 dentro; < 0 fora
     if (l.z > 0 && d < 1.4) { // só avisa quando a bola vem perto da linha
       const lv = mate.char ? attrOf(mate.char.a, 'leitura') : 75, err = Math.abs(d) < .25 ? clamp((100 - lv) / 100 * (1 - Math.abs(d) / .25) * .6, 0, .35) : 0;
       const out = (d < 0) !== (Math.random() < err);
-      MCALL.txt = out ? 'Fora! Deixa!' : 'Joga!'; bx.dataset.s = out ? 'out' : 'in'; MCALL.p = mate; callVoice(MCALL.txt, mate);
+      MCALL.txt = callVoice(out ? 'fora' : 'dentro', mate); bx.dataset.s = out ? 'out' : 'in'; MCALL.p = mate; MCALL.who = S.hitId;
       { const y = ball.pos.y - C.ballR, vy = ball.vel.y, g = 9.81; MCALL.t = clamp((vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * y))) / g + .5, 1.3, 4); } // fica até a bola cair
     }
   }
+  // ponto da dupla: o parceiro vibra ("Vamossss!") ou, se o ponto foi seu, elogia ("Monstro!"); nem todo ponto, para não cansar
+  if (S.mode === 'dead' && MCALL.pt !== S.ptN) { MCALL.pt = S.ptN; MCALL.cel = 0;
+    if (mate && dupla() && !S.spectate && !S.drill && S.settings.mateCall !== false && S.ptWin === 0 && (S.celebrate || Math.random() < (S.ptBig ? .75 : .4))) { MCALL.cel = .35; const L = S.lastPoint, H = S.lastHit; MCALL.elo = !!(L && L.kind === 'in' && H && H.p === human); } }
+  if (MCALL.cel > 0) { MCALL.cel -= dt; if (MCALL.cel <= 0 && S.mode === 'dead' && mate) { MCALL.txt = callVoice(MCALL.elo && Math.random() < .7 ? 'elogio' : 'ponto', mate); bx.dataset.s = 'in'; MCALL.p = mate; MCALL.t = 1.4; } }
   // 1ª pessoa: de quem é a bola — o parceiro grita "Minha!" ou "Sua!" assim que a bola vem para o lado de vocês
-  if (incoming && mate && S.settings.cam === '1p' && S.settings.mateCall !== false && !S.spectate && dupla() && MCALL.who !== S.hitId && MCALL.id !== S.hitId && ball.pos.z > -2.5) {
-    const a = assignee(0); if (a) { MCALL.who = S.hitId; const mineB = a === human; MCALL.txt = mineB ? 'Sua!' : 'Minha!'; bx.dataset.s = mineB ? 'in' : 'mate'; MCALL.p = mate; MCALL.t = 1.1; callVoice(MCALL.txt, mate); } }
+  if (incoming && mate && S.settings.cam === '1p' && S.settings.mateCall !== false && !S.spectate && dupla() && MCALL.who !== S.hitId && ball.pos.z > -2.5) {
+    const a = assignee(0); if (a) { MCALL.who = S.hitId; const l = predictLanding(), g = 9.81, vy = ball.vel.y, y = Math.max(0, ball.pos.y - C.ballR);
+      const tq = (vy + Math.sqrt(vy * vy + 2 * g * y)) / g, tp = ball.vel.z > .1 ? Math.max(0, a.pos.z - ball.pos.z) / ball.vel.z : 9; // tempo até cair e até chegar em quem recebe
+      const dentro = l.z > 0 && l.z < C.halfL + C.ballR && Math.abs(l.x) < HALF_W.dupla + C.ballR;
+      if (dentro && Math.min(tq, tp) >= .75) { const mineB = a === human; MCALL.txt = callVoice(mineB ? 'sua' : 'minha', mate); bx.dataset.s = mineB ? 'in' : 'mate'; MCALL.p = mate; MCALL.t = 1.1; } } } // bola rápida ou que vai fora: calado
   if (MCALL.t > 0) { MCALL.t -= dt; const p = MCALL.p; _pv.set(p.pos.x, (p.height || 1.8) + .85, p.pos.z).project(camera);
     // com a câmera subindo atrás do lob o parceiro sai da tela: aí o aviso fica fixo embaixo, no meio, com o nome dele
     const show = MCALL.t > 0, onScr = _pv.z < 1 && Math.abs(_pv.x) < .92 && _pv.y > -.85 && _pv.y < .8;
@@ -762,8 +777,12 @@ function updateCamera(dt) {
     // olhos na cabeça do jogador: a altura acompanha a altura dele (e o agachar, o pulo do smash, o peixinho)
     if (fpBodyOn || fpSk) { human.model.headG.localToWorld(_eye.set(-.04, .11 + (fpSk ? FP_RDY.lift * (human.fpBk || 0) : 0), -.06 + (fpSk ? FP_RDY.back * (human.fpBk || 0) : 0))); camPos.copy(_eye);
       // sem sacudir a cabeça na corrida (enjoa): a câmera segue os olhos suavizada, mais no sobe-e-desce que para os lados
-      const E = S.fpEye || (S.fpEye = _eye.clone()); if (E.distanceToSquared(_eye) > 1) E.copy(_eye);
-      const kh = 1 - Math.exp(-dt * 22), kv = 1 - Math.exp(-dt * 7); E.x += (_eye.x - E.x) * kh; E.z += (_eye.z - E.z) * kh; E.y += (_eye.y - E.y) * kv; camPos.copy(E); }
+      // (suavizada em relação ao corpo, e não ao mundo: assim ela não fica para trás da cabeça na corrida, entrando no pescoço)
+      _eye.sub(human.pos); const E = S.fpEye || (S.fpEye = _eye.clone()); if (E.distanceToSquared(_eye) > 1) E.copy(_eye);
+      const kh = 1 - Math.exp(-dt * 14), kv = 1 - Math.exp(-dt * 7); E.x += (_eye.x - E.x) * kh; E.z += (_eye.z - E.z) * kh; E.y += (_eye.y - E.y) * kv; E.y = clamp(E.y, _eye.y - .06, _eye.y + .08); camPos.copy(E).add(human.pos);
+      const HB = fpSk && human.skin.B && human.skin.B.Head; // os olhos ficam sempre à frente e acima da base da cabeça, para o lado em que se olha
+      if (HB) { HB.getWorldPosition(tmpA); const gy = S.fpYaw || 0, gx = Math.sin(gy), gz = -Math.cos(gy), dx = camPos.x - tmpA.x, dz = camPos.z - tmpA.z, f = dx * gx + dz * gz, l = clamp(dx * -gz + dz * gx, -.05, .05), ff = clamp(f, .11, .16);
+        camPos.x = tmpA.x + gx * ff - gz * l; camPos.z = tmpA.z + gz * ff + gx * l; camPos.y = Math.max(camPos.y, tmpA.y + .07); } }
     else camPos.set(human.pos.x, (human.model.hips.position.y + .78) * hScale(human) + bob + human.model.group.position.y * .8, human.pos.z + .05);
     // direção base: quadra adversária; quando a bola vem para você, a cabeça segue a bola (até olhar para cima no smash)
     tmpB.set(human.pos.x * .6, 1.35, human.pos.z - 9).sub(camPos).normalize();
