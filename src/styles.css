@@ -1641,3 +1641,10 @@ body.hud-clean:not(.touch):not(.in-menu) #tr::after { content: 'H mostra as info
 #mateCall[data-s="out"] { background: rgba(214, 40, 40, .94); }
 #mateCall[data-s="mate"] { background: rgba(37, 99, 235, .94); }
 #mateCall[hidden] { display: none; }
+
+/* patrocínios: contrato com metas */
+.sp-card { gap: 8px; }
+.sp-top { display: flex; gap: 10px; align-items: center; } .sp-top > div { flex: 1; min-width: 0; } .sp-top b, .sp-top small { display: block; }
+.sp-rel { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; } .sp-rel .bar, .sp-meta .bar { height: 7px; }
+.sp-metas { display: grid; gap: 5px; }
+.sp-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; font-size: 13px; } .sp-meta.ok { opacity: .7; }

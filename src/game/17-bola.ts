@@ -121,7 +121,7 @@ function step(dt) {
   if (S.mode === 'dead') {
     S.deadT -= dt;
     // título (carreira ou campeonato): cerimônia no pódio antes da tela do fim
-    if (S.deadT <= 0) { if (S.drill) drillNext(); else if (S.matchWinner !== null) { if (S.celebrate && S.celebrate.title && !S.ceremonyDone && !NET.role) startCeremony(); else showOver(); } else setupPoint(); }
+    if (S.deadT <= 0) { if (S.drill) drillNext(); else if (S.matchWinner !== null) { if (S.finalCer && S.celebrate && !S.ceremonyDone && !NET.role) startCeremony(); else showOver(); } else setupPoint(); }
   }
 }
 

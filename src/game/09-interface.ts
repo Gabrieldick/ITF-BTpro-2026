@@ -689,7 +689,7 @@ function pointTo(w, reason, kind) {
   if (ev === 'set' || ev === 'stb') S.deadT = 2.6;
   if (ev === 'match') {
     // comemoração do time que venceu: toque de mão; no título, abraço, pulos e confete
-    isTitle = w === 0 && ((S.careerActive && crIsFinal()) || (S.champActive && champIsFinal()));
+    const fin = (S.careerActive && crIsFinal()) || (S.champActive && champIsFinal()); isTitle = w === 0 && fin; S.finalCer = !!fin; // final: cerimônia para os dois (campeão e vice)
     S.celebrate = { team: w, t: 0, title: isTitle };
     S.deadT = isTitle ? 5.4 : dupla() ? 3.1 : 2.4;
   } else if (dupla()) {

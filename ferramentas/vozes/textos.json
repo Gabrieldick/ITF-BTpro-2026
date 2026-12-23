@@ -1140,6 +1140,550 @@
      "confiante": "Construí a estrutura de que eu precisava para ser a melhor.",
      "reservado": "Isso eu prefiro guardar para mim."
     }
+   },
+   {
+    "q": "Vocês estão na final! Dá para comemorar ou a cabeça já está no próximo jogo?",
+    "a": {
+     "tecnico": "Cabeça na final. Hoje é gelo, comida e vídeo dos adversários.",
+     "brinca": "Comemoro até a sobremesa. Depois disso, só final.",
+     "emocao": "Deixa eu curtir cinco minutos. Eu lutei muito por isso."
+    }
+   },
+   {
+    "q": "Vocês estão na final! Dá para comemorar ou a cabeça já está no próximo jogo?",
+    "a": {
+     "tecnico": "Cabeça na final. Hoje é gelo, comida e vídeo dos adversários.",
+     "brinca": "Comemoro até a sobremesa. Depois disso, só final.",
+     "emocao": "Deixa eu curtir cinco minutos. Eu lutei muito por isso."
+    }
+   },
+   {
+    "q": "Semifinal num torneio deste tamanho. Era a meta da semana?",
+    "a": {
+     "confiante": "A meta é o troféu. A semifinal é só o caminho.",
+     "humilde": "Era chegar até aqui. O que vier agora é lucro.",
+     "tecnico": "A meta era jogar bem na rede. O resultado veio junto."
+    }
+   },
+   {
+    "q": "Semifinal num torneio deste tamanho. Era a meta da semana?",
+    "a": {
+     "confiante": "A meta é o troféu. A semifinal é só o caminho.",
+     "humilde": "Era chegar até aqui. O que vier agora é lucro.",
+     "tecnico": "A meta era jogar bem na rede. O resultado veio junto."
+    }
+   },
+   {
+    "q": "Estreia é sempre perigosa. O que você tirou deste primeiro jogo?",
+    "a": {
+     "tecnico": "O ritmo. Agora eu já sei como a bola está andando nesta areia.",
+     "humilde": "O alívio. A primeira partida é a mais nervosa.",
+     "confiante": "A certeza de que eu cheguei bem."
+    }
+   },
+   {
+    "q": "Estreia é sempre perigosa. O que você tirou deste primeiro jogo?",
+    "a": {
+     "tecnico": "O ritmo. Agora eu já sei como a bola está andando nesta areia.",
+     "humilde": "O alívio. A primeira partida é a mais nervosa.",
+     "confiante": "A certeza de que eu cheguei bem."
+    }
+   },
+   {
+    "q": "O jogo foi decidido no detalhe. Onde você ganhou essa partida?",
+    "a": {
+     "tecnico": "Na devolução. No fim eu parei de arriscar e fiz eles jogarem.",
+     "emocao": "Na vontade. Eu não queria sair daquela quadra com derrota.",
+     "humilde": "Podia ter caído para qualquer lado. Hoje caiu para o nosso."
+    }
+   },
+   {
+    "q": "O jogo foi decidido no detalhe. Onde você ganhou essa partida?",
+    "a": {
+     "tecnico": "Na devolução. No fim eu parei de arriscar e fiz eles jogarem.",
+     "emocao": "Na vontade. Eu não queria sair daquela quadra com derrota.",
+     "humilde": "Podia ter caído para qualquer lado. Hoje caiu para o nosso."
+    }
+   },
+   {
+    "q": "O placar foi bem largo. Foi fácil mesmo ou só pareceu?",
+    "a": {
+     "humilde": "Só pareceu. Quando o plano funciona, engana.",
+     "confiante": "Quando eu jogo assim, fica fácil.",
+     "tecnico": "A gente sacou bem e não deu ritmo. Isso muda tudo."
+    }
+   },
+   {
+    "q": "O placar foi bem largo. Foi fácil mesmo ou só pareceu?",
+    "a": {
+     "humilde": "Só pareceu. Quando o plano funciona, engana.",
+     "confiante": "Quando eu jogo assim, fica fácil.",
+     "tecnico": "A gente sacou bem e não deu ritmo. Isso muda tudo."
+    }
+   },
+   {
+    "q": "Perder por tão pouco dói mais do que perder feio?",
+    "a": {
+     "emocao": "Dói muito. Vou rever esse último game a noite inteira.",
+     "humilde": "Dói, mas mostra que estamos perto.",
+     "tecnico": "Foram duas bolas. Duas. É nelas que eu vou trabalhar."
+    }
+   },
+   {
+    "q": "Perder por tão pouco dói mais do que perder feio?",
+    "a": {
+     "emocao": "Dói muito. Vou rever esse último game a noite inteira.",
+     "humilde": "Dói, mas mostra que estamos perto.",
+     "tecnico": "Foram duas bolas. Duas. É nelas que eu vou trabalhar."
+    }
+   },
+   {
+    "q": "O placar foi pesado hoje. O que não funcionou?",
+    "a": {
+     "tecnico": "O saque. Sem ele eu passei o jogo inteiro me defendendo.",
+     "humilde": "Quase nada funcionou. Mérito de quem ganhou.",
+     "reservado": "Prefiro ver o vídeo antes de falar."
+    }
+   },
+   {
+    "q": "O placar foi pesado hoje. O que não funcionou?",
+    "a": {
+     "tecnico": "O saque. Sem ele eu passei o jogo inteiro me defendendo.",
+     "humilde": "Quase nada funcionou. Mérito de quem ganhou.",
+     "reservado": "Prefiro ver o vídeo antes de falar."
+    }
+   },
+   {
+    "q": "Vocês tinham perdido desses adversários antes. O que mudou desta vez?",
+    "a": {
+     "tecnico": "Estudei as derrotas. Hoje eu sabia onde cada bola ia cair.",
+     "confiante": "Mudou que eu cansei de perder para eles.",
+     "humilde": "Pequenos ajustes, e um pouco de sorte também."
+    }
+   },
+   {
+    "q": "Vocês tinham perdido desses adversários antes. O que mudou desta vez?",
+    "a": {
+     "tecnico": "Estudei as derrotas. Hoje eu sabia onde cada bola ia cair.",
+     "confiante": "Mudou que eu cansei de perder para eles.",
+     "humilde": "Pequenos ajustes, e um pouco de sorte também."
+    }
+   },
+   {
+    "q": "Contra essa dupla você só ganha. Já virou freguesia?",
+    "a": {
+     "brinca": "Não fala isso alto, que dá azar!",
+     "humilde": "De jeito nenhum. Todo jogo começa do zero.",
+     "polemico": "Os números estão aí. Eu não preciso falar nada."
+    }
+   },
+   {
+    "q": "Contra essa dupla você só ganha. Já virou freguesia?",
+    "a": {
+     "brinca": "Não fala isso alto, que dá azar!",
+     "humilde": "De jeito nenhum. Todo jogo começa do zero.",
+     "polemico": "Os números estão aí. Eu não preciso falar nada."
+    }
+   },
+   {
+    "q": "Mais uma derrota para os mesmos adversários. Eles viraram um fantasma?",
+    "a": {
+     "humilde": "Eles leem bem o meu jogo. Preciso mudar alguma coisa.",
+     "confiante": "Fantasma nenhum. A próxima é minha.",
+     "polemico": "Eles jogam para não perder. Uma hora isso não basta."
+    }
+   },
+   {
+    "q": "Mais uma derrota para os mesmos adversários. Eles viraram um fantasma?",
+    "a": {
+     "humilde": "Eles leem bem o meu jogo. Preciso mudar alguma coisa.",
+     "confiante": "Fantasma nenhum. A próxima é minha.",
+     "polemico": "Eles jogam para não perder. Uma hora isso não basta."
+    }
+   },
+   {
+    "q": "Ganhar de um rival tem um sabor diferente?",
+    "a": {
+     "emocao": "Tem, não vou mentir. Dormi pensando neste jogo.",
+     "humilde": "Respeito muito quem estava do outro lado. Um puxa o outro.",
+     "polemico": "Tem. Ainda mais depois do que andaram falando."
+    }
+   },
+   {
+    "q": "Ganhar de um rival tem um sabor diferente?",
+    "a": {
+     "emocao": "Tem, não vou mentir. Dormi pensando neste jogo.",
+     "humilde": "Respeito muito quem estava do outro lado. Um puxa o outro.",
+     "polemico": "Tem. Ainda mais depois do que andaram falando."
+    }
+   },
+   {
+    "q": "Perder justo para um rival. Como se digere isso?",
+    "a": {
+     "reservado": "Calado e treinando.",
+     "emocao": "Não se digere. Fica aqui até o próximo encontro.",
+     "humilde": "Dando os parabéns. Hoje foi o dia deles."
+    }
+   },
+   {
+    "q": "Perder justo para um rival. Como se digere isso?",
+    "a": {
+     "reservado": "Calado e treinando.",
+     "emocao": "Não se digere. Fica aqui até o próximo encontro.",
+     "humilde": "Dando os parabéns. Hoje foi o dia deles."
+    }
+   },
+   {
+    "q": "Foram muitos smashes vencedores hoje. É a sua grande arma?",
+    "a": {
+     "confiante": "É. Se a bola subir, acabou o ponto.",
+     "tecnico": "É consequência. O smash só aparece quando a bola anterior foi boa.",
+     "parceiro": "Quem prepara a jogada é a minha dupla. Eu só termino."
+    }
+   },
+   {
+    "q": "Foram muitos smashes vencedores hoje. É a sua grande arma?",
+    "a": {
+     "confiante": "É. Se a bola subir, acabou o ponto.",
+     "tecnico": "É consequência. O smash só aparece quando a bola anterior foi boa.",
+     "parceiro": "Quem prepara a jogada é a minha dupla. Eu só termino."
+    }
+   },
+   {
+    "q": "O vento estava muito forte. Quanto isso mudou o jogo?",
+    "a": {
+     "tecnico": "Mudou tudo. Contra o vento é lob curto, a favor é bola no pé.",
+     "brinca": "Teve bola que foi, voltou e pediu um coco.",
+     "humilde": "Atrapalhou os dois lados igual. Não serve de desculpa."
+    }
+   },
+   {
+    "q": "O vento estava muito forte. Quanto isso mudou o jogo?",
+    "a": {
+     "tecnico": "Mudou tudo. Contra o vento é lob curto, a favor é bola no pé.",
+     "brinca": "Teve bola que foi, voltou e pediu um coco.",
+     "humilde": "Atrapalhou os dois lados igual. Não serve de desculpa."
+    }
+   },
+   {
+    "q": "Campeões do torneio! Quem estava na arquibancada torcendo por vocês?",
+    "a": {
+     "emocao": "Minha família inteira. Minha mãe gritou mais do que o juiz.",
+     "brinca": "Três amigos e um cachorro. E o cachorro entende de beach tennis.",
+     "humilde": "O pessoal do clube. Esse troféu é deles também."
+    }
+   },
+   {
+    "q": "Campeões do torneio! Quem estava na arquibancada torcendo por vocês?",
+    "a": {
+     "emocao": "Minha família inteira. Minha mãe gritou mais do que o juiz.",
+     "brinca": "Três amigos e um cachorro. E o cachorro entende de beach tennis.",
+     "humilde": "O pessoal do clube. Esse troféu é deles também."
+    }
+   },
+   {
+    "q": "Você joga por diversão ou sonha com o circuito profissional?",
+    "a": {
+     "emocao": "Eu sonho com isso todo dia.",
+     "confiante": "Anota o meu nome. Você ainda vai me ver lá.",
+     "humilde": "Por enquanto é diversão, mas eu levo a sério."
+    }
+   },
+   {
+    "q": "Você joga por diversão ou sonha com o circuito profissional?",
+    "a": {
+     "emocao": "Eu sonho com isso todo dia.",
+     "confiante": "Anota o meu nome. Você ainda vai me ver lá.",
+     "humilde": "Por enquanto é diversão, mas eu levo a sério."
+    }
+   },
+   {
+    "q": "Não deu desta vez. Semana que vem tem mais?",
+    "a": {
+     "brinca": "Claro! Agora eu devo um churrasco para a turma.",
+     "tecnico": "Tem. E antes disso tem muito treino de saque.",
+     "humilde": "Tem sim. Eu ainda estou aprendendo."
+    }
+   },
+   {
+    "q": "Não deu desta vez. Semana que vem tem mais?",
+    "a": {
+     "brinca": "Claro! Agora eu devo um churrasco para a turma.",
+     "tecnico": "Tem. E antes disso tem muito treino de saque.",
+     "humilde": "Tem sim. Eu ainda estou aprendendo."
+    }
+   },
+   {
+    "q": "É um dos seus primeiros torneios. Dá frio na barriga?",
+    "a": {
+     "emocao": "Muito! Quase esqueci a raquete em casa.",
+     "brinca": "O frio na barriga é fome. Eu nem almocei.",
+     "humilde": "Dá, mas eu vim para aprender."
+    }
+   },
+   {
+    "q": "É um dos seus primeiros torneios. Dá frio na barriga?",
+    "a": {
+     "emocao": "Muito! Quase esqueci a raquete em casa.",
+     "brinca": "O frio na barriga é fome. Eu nem almocei.",
+     "humilde": "Dá, mas eu vim para aprender."
+    }
+   },
+   {
+    "q": "Título na categoria mais alta do amador. O próximo passo é o circuito profissional?",
+    "a": {
+     "confiante": "É, e eu já estou de malas prontas.",
+     "humilde": "Vou tentar. Sei que o nível lá é outro.",
+     "tecnico": "É. Preciso ganhar físico antes, e já tenho um plano."
+    }
+   },
+   {
+    "q": "Título na categoria mais alta do amador. O próximo passo é o circuito profissional?",
+    "a": {
+     "confiante": "É, e eu já estou de malas prontas.",
+     "humilde": "Vou tentar. Sei que o nível lá é outro.",
+     "tecnico": "É. Preciso ganhar físico antes, e já tenho um plano."
+    }
+   },
+   {
+    "q": "Você está chegando agora ao circuito profissional. O que mais assusta?",
+    "a": {
+     "humilde": "A velocidade. A bola volta sempre.",
+     "brinca": "O preço da água no hotel.",
+     "confiante": "Nada. Eu esperei muito por isto."
+    }
+   },
+   {
+    "q": "Você está chegando agora ao circuito profissional. O que mais assusta?",
+    "a": {
+     "humilde": "A velocidade. A bola volta sempre.",
+     "brinca": "O preço da água no hotel.",
+     "confiante": "Nada. Eu esperei muito por isto."
+    }
+   },
+   {
+    "q": "Os pontos daqui ajudam a entrar nos torneios maiores. Você faz essas contas?",
+    "a": {
+     "tecnico": "Faço. Sei exatamente quantos pontos faltam.",
+     "brinca": "Minha dupla faz. Eu só bato na bola.",
+     "humilde": "Prefiro não olhar. Quando eu olho, eu jogo mal."
+    }
+   },
+   {
+    "q": "Os pontos daqui ajudam a entrar nos torneios maiores. Você faz essas contas?",
+    "a": {
+     "tecnico": "Faço. Sei exatamente quantos pontos faltam.",
+     "brinca": "Minha dupla faz. Eu só bato na bola.",
+     "humilde": "Prefiro não olhar. Quando eu olho, eu jogo mal."
+    }
+   },
+   {
+    "q": "Você está acima do nível deste torneio no papel. Faltou motivação?",
+    "a": {
+     "humilde": "Não. Faltou respeitar mais o jogo, e isso é culpa minha.",
+     "confiante": "Faltou acertar a mão. Motivação eu tenho de sobra.",
+     "polemico": "Quem fala isso nunca jogou com este vento e nesta areia."
+    }
+   },
+   {
+    "q": "Você está acima do nível deste torneio no papel. Faltou motivação?",
+    "a": {
+     "humilde": "Não. Faltou respeitar mais o jogo, e isso é culpa minha.",
+     "confiante": "Faltou acertar a mão. Motivação eu tenho de sobra.",
+     "polemico": "Quem fala isso nunca jogou com este vento e nesta areia."
+    }
+   },
+   {
+    "q": "É oficial: você é a nova número um do mundo! O que passa pela sua cabeça?",
+    "a": {
+     "emocao": "Passa aquela menina que treinava até escurecer.",
+     "humilde": "Que é emprestado. Amanhã alguém já quer tirar de mim.",
+     "confiante": "Que demorou, mas chegou."
+    }
+   },
+   {
+    "q": "É oficial: você é o novo número um do mundo! O que passa pela sua cabeça?",
+    "a": {
+     "emocao": "Passa aquele menino que treinava até escurecer.",
+     "humilde": "Que é emprestado. Amanhã alguém já quer tirar de mim.",
+     "confiante": "Que demorou, mas chegou."
+    }
+   },
+   {
+    "q": "Você acaba de entrar no top dez do mundo. Caiu a ficha?",
+    "a": {
+     "emocao": "Ainda não. Eu tirei foto da tabela para acreditar.",
+     "confiante": "Caiu. E a próxima ficha é o top três.",
+     "humilde": "Mais ou menos. Entrar é difícil, ficar é pior."
+    }
+   },
+   {
+    "q": "Você acaba de entrar no top dez do mundo. Caiu a ficha?",
+    "a": {
+     "emocao": "Ainda não. Eu tirei foto da tabela para acreditar.",
+     "confiante": "Caiu. E a próxima ficha é o top três.",
+     "humilde": "Mais ou menos. Entrar é difícil, ficar é pior."
+    }
+   },
+   {
+    "q": "Você deu um salto no ranking nesta semana. Esperava subir tão rápido?",
+    "a": {
+     "humilde": "Não. Eu só queria ganhar um jogo de cada vez.",
+     "confiante": "Esperava. O ranking é que estava atrasado.",
+     "tecnico": "O calendário foi pensado para isso. Funcionou."
+    }
+   },
+   {
+    "q": "Você deu um salto no ranking nesta semana. Esperava subir tão rápido?",
+    "a": {
+     "humilde": "Não. Eu só queria ganhar um jogo de cada vez.",
+     "confiante": "Esperava. O ranking é que estava atrasado.",
+     "tecnico": "O calendário foi pensado para isso. Funcionou."
+    }
+   },
+   {
+    "q": "Você vem caindo no ranking. Isso tira o seu sono?",
+    "a": {
+     "humilde": "Tira um pouco. Mas a resposta está no treino.",
+     "confiante": "Não. Eu sei o jogo que eu tenho.",
+     "reservado": "Prefiro não falar de ranking agora."
+    }
+   },
+   {
+    "q": "Você vem caindo no ranking. Isso tira o seu sono?",
+    "a": {
+     "humilde": "Tira um pouco. Mas a resposta está no treino.",
+     "confiante": "Não. Eu sei o jogo que eu tenho.",
+     "reservado": "Prefiro não falar de ranking agora."
+    }
+   },
+   {
+    "q": "Você defende o título aqui. É mais difícil ganhar ou repetir?",
+    "a": {
+     "tecnico": "Repetir. Agora todos já estudaram como eu ganhei.",
+     "confiante": "Para mim, os dois. E eu vim fazer os dois.",
+     "humilde": "Repetir, sem dúvida. A pressão muda de lado."
+    }
+   },
+   {
+    "q": "Você defende o título aqui. É mais difícil ganhar ou repetir?",
+    "a": {
+     "tecnico": "Repetir. Agora todos já estudaram como eu ganhei.",
+     "confiante": "Para mim, os dois. E eu vim fazer os dois.",
+     "humilde": "Repetir, sem dúvida. A pressão muda de lado."
+    }
+   },
+   {
+    "q": "Você já jogou este torneio antes. O que aprendeu da última vez?",
+    "a": {
+     "tecnico": "Que a areia aqui é pesada. Desta vez treinei com mais perna.",
+     "brinca": "Que o melhor pastel fica atrás da quadra três.",
+     "humilde": "Que não existe jogo fácil nesta chave."
+    }
+   },
+   {
+    "q": "Você já jogou este torneio antes. O que aprendeu da última vez?",
+    "a": {
+     "tecnico": "Que a areia aqui é pesada. Desta vez treinei com mais perna.",
+     "brinca": "Que o melhor pastel fica atrás da quadra três.",
+     "humilde": "Que não existe jogo fácil nesta chave."
+    }
+   },
+   {
+    "q": "Você chega embalada por títulos seguidos. O perigo é relaxar?",
+    "a": {
+     "tecnico": "É. Por isso esta semana eu treinei mais do que na anterior.",
+     "confiante": "Relaxar não faz parte do meu vocabulário.",
+     "humilde": "O perigo é achar que já ganhou. Eu não acho."
+    }
+   },
+   {
+    "q": "Você chega embalado por títulos seguidos. O perigo é relaxar?",
+    "a": {
+     "tecnico": "É. Por isso esta semana eu treinei mais do que na anterior.",
+     "confiante": "Relaxar não faz parte do meu vocabulário.",
+     "humilde": "O perigo é achar que já ganhou. Eu não acho."
+    }
+   },
+   {
+    "q": "É o seu retorno depois da lesão. Como está o corpo?",
+    "a": {
+     "humilde": "Bem, mas com medo ainda. Vou sentir no primeiro jogo.",
+     "emocao": "Inteiro. Eu chorei quando pisei na areia de novo.",
+     "tecnico": "Os exames estão limpos. Agora falta ritmo."
+    }
+   },
+   {
+    "q": "É o seu retorno depois da lesão. Como está o corpo?",
+    "a": {
+     "humilde": "Bem, mas com medo ainda. Vou sentir no primeiro jogo.",
+     "emocao": "Inteiro. Eu chorei quando pisei na areia de novo.",
+     "tecnico": "Os exames estão limpos. Agora falta ritmo."
+    }
+   },
+   {
+    "q": "A temporada termina com vários títulos. Que nota você dá para o seu ano?",
+    "a": {
+     "confiante": "Nove e meio. O meio que falta eu busco no ano que vem.",
+     "humilde": "Oito. Ainda deixei jogos ganhos escaparem.",
+     "parceiro": "Dez para a minha dupla. Para mim, um oito."
+    }
+   },
+   {
+    "q": "A temporada termina com vários títulos. Que nota você dá para o seu ano?",
+    "a": {
+     "confiante": "Nove e meio. O meio que falta eu busco no ano que vem.",
+     "humilde": "Oito. Ainda deixei jogos ganhos escaparem.",
+     "parceiro": "Dez para a minha dupla. Para mim, um oito."
+    }
+   },
+   {
+    "q": "O ano acabou e os títulos foram poucos. Foi uma temporada perdida?",
+    "a": {
+     "humilde": "Perdida não. Foi de aprendizado, e aprender custa caro.",
+     "tecnico": "Mudei o meu jogo no meio do ano. O resultado vem depois.",
+     "polemico": "Perdida é a opinião de quem só olha troféu."
+    }
+   },
+   {
+    "q": "O ano acabou e os títulos foram poucos. Foi uma temporada perdida?",
+    "a": {
+     "humilde": "Perdida não. Foi de aprendizado, e aprender custa caro.",
+     "tecnico": "Mudei o meu jogo no meio do ano. O resultado vem depois.",
+     "polemico": "Perdida é a opinião de quem só olha troféu."
+    }
+   },
+   {
+    "q": "Começo de temporada. O que não pode faltar neste ano?",
+    "a": {
+     "confiante": "Título grande. Eu não aceito menos do que isso.",
+     "tecnico": "Regularidade. Quero chegar longe em todos os torneios.",
+     "brinca": "Protetor solar e café. O resto a gente resolve."
+    }
+   },
+   {
+    "q": "Começo de temporada. O que não pode faltar neste ano?",
+    "a": {
+     "confiante": "Título grande. Eu não aceito menos do que isso.",
+     "tecnico": "Regularidade. Quero chegar longe em todos os torneios.",
+     "brinca": "Protetor solar e café. O resto a gente resolve."
+    }
+   },
+   {
+    "q": "Você começa o ano entre as melhores do mundo. O objetivo é o Mundial?",
+    "a": {
+     "confiante": "O Mundial é o único troféu em que eu penso.",
+     "humilde": "É chegar bem até lá. São cinquenta semanas de estrada.",
+     "tecnico": "É. Todo o calendário foi montado para chegar no auge em dezembro."
+    }
+   },
+   {
+    "q": "Você começa o ano entre os melhores do mundo. O objetivo é o Mundial?",
+    "a": {
+     "confiante": "O Mundial é o único troféu em que eu penso.",
+     "humilde": "É chegar bem até lá. São cinquenta semanas de estrada.",
+     "tecnico": "É. Todo o calendário foi montado para chegar no auge em dezembro."
+    }
    }
   ]
  },

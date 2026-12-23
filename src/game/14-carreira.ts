@@ -1735,6 +1735,7 @@ function crFinishTour() {
   const fee = $s.CR.coach > 0 ? Math.round(prize * .2) : 0; $s.CR.money += prize - fee; $s.CR.pe += xp; if (fee) t.log.push('Comissão do técnico: −' + money(fee));
   // desafio do patrocinador: título dentro do prazo paga o bônus
   if (place === 0 && !t.special && $s.CR.spBet) { $s.CR.money += $s.CR.spBet.reward; crAddFama(5); t.log.push('Desafio da ' + $s.CR.spBet.brand + ' cumprido: +' + money($s.CR.spBet.reward) + ' e +5 de fama'); $s.CR.spBet = null; }
+  crSpTour(t, place, t.rounds.reduce((n, rd) => n + rd.filter(m => (m.a === t.me || m.b === t.me) && m.w === t.me && m.a !== m.b).length, 0)).forEach(x => t.log.push(x));
   $s.CR.results.push(Object.assign({ w: absWeek(), pts, k: Math.min(3, Math.max(0, t.tier || 0)) }, mode ? { m: mode } : {})); // k: categoria (só o profissional conta no ranking mundial) · m: simples/mista (ranking próprio)
   if (mode) { // os outros também somam no ranking da modalidade
     const M = ($s.CR.npcM = $s.CR.npcM || {}), R = (M[mode] = M[mode] || {}), aw = absWeek(), lim = aw - SEASON_WEEKS;
@@ -2219,6 +2220,7 @@ function crMigrate() {
       P[a] = b; P[b] = a; pairJoin(a, b, absWeek() - SEASON_WEEKS); });
     if ($s.CR.partner && !$s.CR.tour) $s.CR.partnerTemp = false;
     $s.CR.pairsFix = 1; crPairs(true); }
+  $s.CR.sponsors.concat($s.CR.spOffers).forEach(s => { if (!s.metas) crSpSetup(s, s.weekly, 2); }); ($s.CR.master ? [$s.CR.master] : []).concat($s.CR.mOffers).forEach(s => { if (!s.metas) crSpSetup(s, s.weekly, 3); }); // contratos de antes das metas
   if (!$s.CR.masterV) { $s.CR.masterV = 1; if (!$s.CR.master && !($s.CR.mOffers || []).length) crMaybeMaster(true); }
   // saves de antes do 'juntos há…': as duplas do início do circuito ganham a história de antes; as outras, um ano
   if ($s.CR.pairsInit && !$s.CR.pairSinceV) { $s.CR.pairSinceV = 1; const P = $s.CR.pairs || {}, S0 = $s.CR.pairSince = $s.CR.pairSince || {}, base = new Set(CR_PAIRS0.map(([a, b]) => pairK(a, b)));
@@ -2318,9 +2320,70 @@ function crMaybeSponsor(force) {
   if (!force && Math.random() > .08 + $s.CR.fama / 250) return;
   const used = new Set($s.CR.sponsors.concat($s.CR.spOffers).map(s => s.brand));
   const free = BRANDS.filter(b => !used.has(b)); if (!free.length) return;
-  const weekly = Math.round((30 + 22 * Math.pow(crMaxTier() + 1, 1.7) + $s.CR.fama * 4) * rand(.75, 1.25) / 10) * 10;
-  const weeks = Math.random() < .5 ? 13 : 26;
-  $s.CR.spOffers.push({ brand: free[Math.floor(Math.random() * free.length)], weekly, bonus: weekly * (3 + Math.floor(Math.random() * 4)), weeks });
+  const base = Math.round((30 + 22 * Math.pow(crMaxTier() + 1, 1.7) + $s.CR.fama * 4) * rand(.75, 1.25) / 10) * 10, tipo = ['seguro', 'equilibrado', 'ousado'][Math.floor(Math.random() * 3)], P = SP_TIPO[tipo];
+  const weeks = Math.random() < .5 ? 13 : 26, weekly = Math.round(base * P.fixo / 10) * 10;
+  $s.CR.spOffers.push(crSpSetup({ brand: free[Math.floor(Math.random() * free.length)], weekly, bonus: base * (3 + Math.floor(Math.random() * 4)), weeks, tipo, exp: 4 }, base * P.meta, 2));
+}
+// ---------- contratos com metas ----------
+// cada contrato tem metas com prêmio (o prazo é o do contrato), uma relação com a marca (0–100) e uma ação por semana.
+// Relação alta: renova pagando mais. Relação no chão: a marca rompe. seguro = fixo alto e metas pequenas; ousado = o contrário
+const SP_TIPO = { seguro: { nome: 'Seguro', fixo: 1.2, meta: .55 }, equilibrado: { nome: 'Equilibrado', fixo: 1, meta: 1 }, ousado: { nome: 'Ousado', fixo: .65, meta: 2 } };
+const SP_ACOES = {
+  post: { nome: 'Post nas redes', ic: '📱', en: 0, sat: 5, fama: .3, pay: 0, desc: 'sem gastar energia' },
+  fotos: { nome: 'Sessão de fotos', ic: '📸', en: 10, sat: 9, fama: .8, pay: 1, desc: 'paga 1 semana a mais' },
+  fas: { nome: 'Evento com fãs', ic: '🎪', en: 22, sat: 16, fama: 2.5, pay: 1.5, desc: 'paga 1,5 semana e dá mais fama' },
+};
+const crSpSlots = () => ($s.CR.fama || 0) >= 65 ? 3 : 2;
+const crSpAll = () => ($s.CR.sponsors || []).concat($s.CR.master ? [$s.CR.master] : []);
+function crSpSetup(s, base, n) {
+  const w = s.weeks || s.left || 26, mt = crMaxTier(), rk = crRank(), f = $s.CR.fama || 0, r10 = v => Math.max(10, Math.round(v / 10) * 10), k = w / 13;
+  const L = [
+    { k: 'vit', n: Math.round(rand(8, 12) * k), v: 3 }, { k: 'semi', n: Math.max(1, Math.round(rand(1.6, 2.6) * k)), v: 4 }, { k: 'final', n: Math.max(1, Math.round(rand(.9, 1.6) * k)), v: 5 },
+    { k: 'titulo', n: Math.max(1, Math.round(rand(.6, 1.2) * k)), v: 7 }, { k: 'acao', n: Math.round(rand(4, 6) * k), v: 2.5 },
+  ];
+  if (rk > 5) L.push({ k: 'rank', n: rk > 100 ? Math.max(1, Math.round(rk * .8 / 10) * 10) : Math.max(1, Math.round(rk * .75)), v: 5 });
+  if (f < 85) L.push({ k: 'fama', n: Math.min(95, Math.round(f + 6 + k * 3)), v: 4 });
+  if (mt >= 4) L.push({ k: 'grande', n: 1, t: Math.min(8, mt), v: 9 });
+  s.metas = []; while (s.metas.length < n && L.length) { const m = L.splice(Math.floor(Math.random() * L.length), 1)[0]; if (m.k === 'final' || m.k === 'semi') { const j = L.findIndex(x => x.k === (m.k === 'final' ? 'semi' : 'final')); if (j >= 0) L.splice(j, 1); } s.metas.push({ k: m.k, n: m.n, t: m.t, c: 0, pay: r10(base * m.v * (.8 + k * .2)) }); }
+  s.sat = 60; return s;
+}
+const crSpMetaTxt = m => ({ vit: 'Vencer ' + m.n + ' partidas', semi: 'Chegar a ' + m.n + (m.n > 1 ? ' semifinais' : ' semifinal'), final: 'Chegar a ' + m.n + (m.n > 1 ? ' finais' : ' final'), titulo: 'Ganhar ' + m.n + (m.n > 1 ? ' títulos' : ' título'), acao: 'Fazer ' + m.n + ' ações da marca', rank: 'Chegar ao ' + m.n + 'º do ranking', fama: 'Chegar a ' + m.n + ' de fama', grande: 'Chegar à semifinal de um ' + ((TIERS[m.t] || {}).curto || 'torneio grande') + ' (ou maior)' })[m.k] || '';
+// soma nas metas dos contratos; devolve as frases das que foram cumpridas agora
+function crSpProg(add) {
+  const out = []; let rk = 0;
+  crSpAll().forEach(s => (s.metas || []).forEach(m => { if (m.ok) return;
+    if (m.k === 'rank') { rk = rk || crRank(); m.c = rk; if (rk > m.n) return; } else if (m.k === 'fama') { m.c = Math.floor($s.CR.fama || 0); if (m.c < m.n) return; }
+    else if (m.k === 'grande') { if (!(add.semi && (add.tier || 0) >= m.t)) return; m.c = 1; } else { if (m.k === 'acao' && add.brand !== s.brand) return; m.c = Math.min(m.n, m.c + (add[m.k] || 0)); if (m.c < m.n) return; }
+    m.ok = true; $s.CR.money += m.pay; s.sat = clamp((s.sat ?? 60) + 15, 0, 100); crAddFama(1); out.push('Meta da ' + s.brand + ' cumprida (' + crSpMetaTxt(m).toLowerCase() + '): +' + money(m.pay)); }));
+  return out;
+}
+// fim de torneio: vitórias, fase e reação das marcas
+function crSpTour(t, place, wins) {
+  crSpAll().forEach(s => { s.sat = clamp((s.sat ?? 60) + (place === 0 ? 10 : place === 1 ? 6 : place === 2 ? 3 : wins ? 0 : -4), 0, 100); });
+  return crSpProg({ vit: wins, semi: place <= 2 ? 1 : 0, final: place <= 1 ? 1 : 0, titulo: place === 0 ? 1 : 0, tier: t.special ? 0 : t.tier });
+}
+function crSpAcao(i, k) {
+  const s = i < 0 ? $s.CR.master : $s.CR.sponsors[i], A = SP_ACOES[k]; if (!s || !A || s.acW === absWeek()) return;
+  if ($s.CR.energy < A.en + 5) { $s.CR.lastMsg = 'Energia baixa demais para isso agora.'; return; }
+  s.acW = absWeek(); $s.CR.energy -= A.en; s.sat = clamp((s.sat ?? 60) + A.sat, 0, 100); crAddFama(A.fama); const pay = Math.round(s.weekly * A.pay / 10) * 10; $s.CR.money += pay;
+  $s.CR.lastMsg = A.nome + ' com a ' + s.brand + (pay ? ': +' + money(pay) : '') + '. A relação com a marca melhorou.' + crSpProg({ acao: 1, brand: s.brand }).map(x => ' ' + x + '.').join(''); saveCareer();
+}
+// pedir mais: uma chance por proposta; quanto mais fama, maior a chance de aceitarem
+function crSpNegocia(i, master) {
+  const L = master ? $s.CR.mOffers : $s.CR.spOffers, o = L && L[i]; if (!o || o.neg) return; o.neg = 1; const p = clamp(.35 + ($s.CR.fama || 0) / 200, .35, .8), r = Math.random();
+  if (r < p) { const u = rand(1.12, 1.28); o.weekly = Math.round(o.weekly * u / 10) * 10; o.bonus = Math.round(o.bonus * u / 10) * 10; $s.CR.lastMsg = 'A ' + o.brand + ' aceitou: agora são ' + money(o.weekly) + ' por semana.'; }
+  else if (r < p + (1 - p) * .6) $s.CR.lastMsg = 'A ' + o.brand + ' não sobe mais, mas mantém a proposta.';
+  else { L.splice(i, 1); $s.CR.lastMsg = 'A ' + o.brand + ' achou caro e retirou a proposta.'; }
+  saveCareer();
+}
+function crSpSign(i) { const o = $s.CR.spOffers[i]; if (!o || $s.CR.sponsors.length >= crSpSlots()) return; $s.CR.spOffers.splice(i, 1); $s.CR.sponsors = $s.CR.sponsors.filter(x => x.brand !== o.brand); delete o.exp; $s.CR.sponsors.push(Object.assign(o, { left: o.weeks })); $s.CR.lastMsg = 'Contrato assinado com ' + o.brand + '.'; saveCareer(); }
+// fim de contrato: com boa relação a marca volta com uma proposta melhor
+function crSpFim(s, master) {
+  const ok = (s.metas || []).filter(m => m.ok).length, tot = (s.metas || []).length;
+  if ((s.sat ?? 60) < 55) { if (tot && !ok) crAddFama(-2); return s.brand + ' não renovou' + (tot && !ok ? ' (nenhuma meta cumprida: −2 de fama)' : ''); }
+  const u = 1.05 + s.sat / 400 + ok * .06, o = { brand: s.brand, weekly: Math.round(s.weekly * u / 10) * 10, bonus: Math.round(s.bonus * u / 10) * 10, weeks: s.weeks || 26, renova: 1, exp: 4 };
+  if (master) { crSpSetup(o, o.weekly, 3); $s.CR.mOffers = ($s.CR.mOffers || []).filter(x => x.brand !== s.brand).concat(o); } else { o.tipo = s.tipo || 'equilibrado'; crSpSetup(o, o.weekly / SP_TIPO[o.tipo].fixo * SP_TIPO[o.tipo].meta, 2); $s.CR.spOffers.push(o); }
+  return s.brand + ' quer renovar por ' + money(o.weekly) + ' por semana';
 }
 // ---------- patrocínio master: a marca de raquete que veste você ----------
 // a marca dá as raquetes dela (até um teto de preço pela sua fama, e a assinatura passa a ser feita por ela) e paga bem;
@@ -2345,7 +2408,7 @@ function crMaybeMaster(force) {
   const m = L[Math.floor(Math.random() * L.length)];
   const weekly = Math.round((60 + 40 * Math.pow(crMaxTier() + 1, 1.7) + ($s.CR.fama || 0) * 9) * m.k * rand(.85, 1.15) / 10) * 10;
   if (M && weekly < M.weekly * 1.15) return;
-  ($s.CR.mOffers = $s.CR.mOffers || []).push({ brand: m.brand, weekly, bonus: weekly * 5, weeks: 52 });
+  ($s.CR.mOffers = $s.CR.mOffers || []).push(crSpSetup({ brand: m.brand, weekly, bonus: weekly * 5, weeks: 52, exp: 6 }, weekly, 3));
   crNews('A ' + m.brand + ' quer ' + shortOf(crMeChar()) + ' como atleta da marca: proposta de patrocínio master na mesa.', '⭐');
   return m.brand;
 }
@@ -2369,13 +2432,16 @@ function crMasterEnd() { const m = $s.CR.master; if (!m) return; const fee = m.w
   $s.CR.money -= fee; $s.CR.master = null; crSignature(); $s.CR.lastMsg = 'Contrato master rompido (multa de ' + money(fee) + '). Pode voltar a usar qualquer marca.'; saveCareer(); }
 function crSponsorWeek() {
   let paid = 0; const ended = [];
-  { const M = $s.CR.master; if (M) { paid += Math.round(M.weekly * crBizSponsorK()); if (--M.left <= 0) { ended.push(M.brand + ' (master)'); $s.CR.master = null; crSignature(); } } }
+  const lg = (($s.CR.me.look || {}).outfit || {}).logo, romp = []; // logo na camisa: a marca paga 20% a mais
+  // relação: cai um pouco por semana sem ação com a marca (menos com o logo na camisa); no chão, a marca rompe
+  const rel = s => { if (s.acW !== absWeek() - 1) s.sat = clamp((s.sat ?? 60) - (s.brand === lg ? .6 : 1.2), 0, 100); return s.sat < 12; };
+  { const M = $s.CR.master; if (M) { paid += Math.round(M.weekly * crBizSponsorK()); const q = rel(M); if (--M.left <= 0 || q) { $s.CR.master = null; if (q) romp.push(M.brand); else ended.push(crSpFim(M, true)); crSignature(); } } }
   const sg = crSigCheck();
-  const lg = (($s.CR.me.look || {}).outfit || {}).logo; // logo na camisa: a marca paga 20% a mais
-  $s.CR.sponsors.forEach(s => { paid += Math.round(s.weekly * (s.brand === lg ? 1.2 : 1) * crBizSponsorK()); s.left--; if (s.left <= 0) ended.push(s.brand); });
-  $s.CR.sponsors = $s.CR.sponsors.filter(s => s.left > 0);
+  $s.CR.sponsors = $s.CR.sponsors.filter(s => { paid += Math.round(s.weekly * (s.brand === lg ? 1.2 : 1) * crBizSponsorK()); s.left--; if (rel(s)) { romp.push(s.brand); return false; } if (s.left > 0) return true; ended.push(crSpFim(s)); return false; });
+  [$s.CR.spOffers, $s.CR.mOffers || []].forEach(L => { for (let i = L.length - 1; i >= 0; i--) if (L[i].exp !== undefined && --L[i].exp <= 0) L.splice(i, 1); });
+  const mt = crSpProg({});
   $s.CR.money += paid;
-  return (paid ? 'Patrocínios: +' + money(paid) + '.' : '') + (ended.length ? ' Contrato encerrado: ' + ended.join(', ') + '.' : '') + (sg ? ' ' + sg : '');
+  return (paid ? 'Patrocínios: +' + money(paid) + '.' : '') + (ended.length ? ' Fim de contrato: ' + ended.join('; ') + '.' : '') + (romp.length ? ' ' + romp.join(' e ') + ' rompeu o contrato: a relação estava ruim.' : '') + mt.map(x => ' ' + x + '.').join('') + (sg ? ' ' + sg : '');
 }
 // ---------- eventos aleatórios ----------
 const ADS_BRANDS = ['Solar Max', 'Brisa Energético', 'Marazul Seguros', 'Ondas Telecom', 'Duna Óculos', 'Farol Viagens', 'Coco Gelado'];
@@ -2441,6 +2507,7 @@ function crResolveEvent(i) {
 }
 
 export { CARS, crCarOwned, crCarCur, crCarBuy, crTrainGain, crBagCur, BAG_TYPES, HOME_WALLS, HOME_FLOORS, HOME_ITEMS, crHome, crHomeHas, crHomeWhy, crHomeBuy, crIsSemiOrFinal, crIsCentral, crTourDay, BAGS, crBagBuy, crBagCols, crBagPrice, crBagOk };
+export { SP_TIPO, SP_ACOES, crSpSlots, crSpAll, crSpMetaTxt, crSpAcao, crSpNegocia, crSpSign };
 export { crGsTable, crAddFama, crMood, crChemAdd, crMaybeSponsor, crNews };
 export { crRankingMode, crRankMode, crModePts, MODE_PAY };
 export { crAllPts, crCatRanking, crSigLv, crSigPts, crSigUp, SIG_LV_PTS, SIG_LV_COST, tieRank, crResLabel, crOverload, SIG_PTS, SIG_MAX, SIG_ATTRS, crSigB, crSigSet, crSigLook, crSigReady, MASTER, rkBrand, crMasterCap, crMasterFree, crRacketOk, crMaybeMaster, crMasterSign, crMasterTake, crMasterEnd, crPotProg, crPotBarHTML, crAgeOf, crPairs, crPairBoard, crPeMax, clCareerChars, crSnapBase, ACH, crAchCheck, crTitlesN, crH2HP, crRivalP, crNemesis, crRivalsIn, crChem, crChemLv, CHEM_NOME, sbRest, clToken, SB_URL, SB_KEY, clRecover, clNewPassword, clFromLink, CL, clSignUp, clSignIn, clSignOut, clList, clPull, clRemove, clSyncAll, clFlush, clTime, clLocalTime, crGate, crBandTarget, crNatural, crEquipB, crSkipByes, crAutoDays, crSimTour, crStateSquad, crCatN, crMinCat, crCatPts, CAT_NAMES, crCharFromSave, crSlotChar, crCharFromJSON, crStartTarget, crPresetAttrs, crFormWord, crEnergyMod, crCanUp, flushSaves, DAY_NAMES, DAY_FULL, crDate, crDateTxt, crSeasonCal, crUpcoming, crNextDay, crRestUntil, crAvgRating, npcPts, RANK_BEST, crDay1Rounds, crWlog, STATE_INFO, crStateRanking, crDrillReward, crH2H, crRivalOf, STATES, crTourT, crUf, crTravel, LIFE, crLife, crLifeBuy, crGoalOptions, crPickGoal, crGoalDone, crMoodWord, crMoodBonus, crPartnerAct, crIsFinal, crFamaTarget, INVEST, crInv, crInvBuy, crInvWeek, crBoardTitle, HAIRS, SEASON_WEEKS, SKINS, TIERS, careerMatchEnded, crCap, crChar, crCharOvr, crCoach, crCreate, crEnter, crGearBonus, crHire, crLessonIncome, crMaxTier, crMeOvr, crMigrate, crMyMatch, crNRounds, crNextWeek, crPlayMatch, crPlaySim, crPts, crRank, crRanking, crResolveEvent, crRest, crRoundNames, crSetPartner, crSyncChars, crTeamName, crTeamOvr, crTierUnlocked, crTrain, crUpCost, crUpgrade, crWeekOptions, crWillPartner, crWorld, crXpMul, saveCareer, crSlots, crLoadSlot, crCloseSlot, crDeleteSlot, crExportData, crImportData, crRepoSaves, crImportUrl, SAVE_REPO, SAVE_DIR, crSaveErr };

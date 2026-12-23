@@ -4,6 +4,7 @@
 // a casa (vista em corte, sem teto), o quintal com a quadra própria (quando comprada em Negócios), a rua com a van para o
 // torneio e a arena de treino no fim da rua. Os pontos de interação usam as mesmas ações da tela da carreira (treinar,
 // desafio, dar aulas, descansar, ir ao torneio). A animação de andar é a da partida (com a captura de movimento).
+import { trophyMesh, trophyLook, setTournaments } from './28-trofeus';
 import * as THREE from 'three';
 import { $s } from '../state';
 import { S } from './01-estado';
@@ -108,32 +109,21 @@ function tvSet(g, w, x, z, rot, big) { // na parede (rot 0: parede de trás)
   if (big) [-1, 1].forEach(s => box(o, .3, 1.1, .3, s * (w / 2 + .5), .55, .1, '#1d1d20'));
   const ex = rot % 2 ? .35 : w / 2 + .3, ez = rot % 2 ? w / 2 + .3 : .35; solid(x - ex, z - ez, x + ex, z + ez);
 }
-// troféus com a cara de cada torneio: medalha (amador C), taças pequenas (B e A), cristal (BT10), prato (BT50), tigela (BT100),
-// taça com tampa (BT200), taça grande com a bola no topo (BT400), raquete dourada (Sand Series) e globo (Mundial)
-const TROPHY_LOOK = ['medalha', 'taça de prata', 'taça dourada', 'cristal', 'prato de prata', 'tigela de prata', 'taça com tampa', 'taça grande', 'raquete dourada', 'globo dourado'];
-function cup(o, x, y, z, tier) {
-  const GOLD = { metalness: .9, roughness: .2 }, g = new THREE.Group(); g.position.set(x, y, z); o.add(g);
-  const base = (w, h, c) => box(g, w, h, w, 0, h / 2, 0, c);
-  const C = (rt, rb, h, py, col, M = GOLD, seg = 16) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(rt, rb, h, seg), mat(col, M)); m.position.y = py; m.castShadow = true; g.add(m); return m; };
-  const handles = (r, py, col) => [-1, 1].forEach(sd => { const h = new THREE.Mesh(new THREE.TorusGeometry(r, r * .22, 6, 12, Math.PI * 1.2), mat(col, GOLD)); h.position.set(sd * r * 1.9, py, 0); h.rotation.set(0, sd > 0 ? 0 : Math.PI, -Math.PI * .6); g.add(h); });
-  if (tier <= 0) { base(.14, .05, '#6b4f3a'); const m = C(.07, .07, .015, .13, '#b8803f'); m.rotation.x = Math.PI / 2; C(.012, .012, .08, .07, '#c0392b', {}); }
-  else if (tier <= 2) { const col = tier === 1 ? '#c0c5cc' : '#e8b923'; base(.14, .05, '#6b4f3a'); C(.02, .025, .08, .09, col); C(.07, .035, .12, .19, col); handles(.035, .2, col); }
-  else if (tier === 3) { base(.12, .04, '#1d1d20'); const cr = new THREE.Mesh(new THREE.OctahedronGeometry(.09, 0), mat('#bfe6ff', { transparent: true, opacity: .55, metalness: .1, roughness: .05 })); cr.scale.y = 1.9; cr.position.y = .21; g.add(cr); }
-  else if (tier === 4) { base(.14, .04, '#1d1d20'); C(.012, .012, .12, .1, '#9aa0a8'); const pl = C(.13, .13, .015, .26, '#d9dde2'); pl.rotation.x = Math.PI / 2; const in2 = C(.09, .09, .017, .26, '#b9c0c8'); in2.rotation.x = Math.PI / 2; }
-  else if (tier === 5) { base(.16, .06, '#111214'); C(.03, .05, .06, .09, '#d9dde2'); C(.13, .06, .1, .17, '#d9dde2'); handles(.04, .18, '#d9dde2'); }
-  else if (tier === 6) { base(.16, .07, '#111214'); C(.025, .03, .1, .12, '#e8b923'); C(.1, .045, .18, .26, '#e8b923'); C(.105, .105, .02, .36, '#e8b923'); C(.02, .04, .06, .4, '#e8b923'); handles(.045, .28, '#e8b923'); }
-  else if (tier === 7) { base(.2, .09, '#111214'); box(g, .21, .02, .21, 0, .1, 0, '#e8b923', GOLD); C(.03, .04, .14, .17, '#e8b923'); C(.14, .055, .26, .37, '#e8b923'); C(.145, .145, .02, .51, '#e8b923');
-    const ball = new THREE.Mesh(new THREE.SphereGeometry(.05, 14, 12), mat('#ff7a1a', { roughness: .5 })); ball.position.y = .57; g.add(ball); handles(.06, .4, '#e8b923'); }
-  else if (tier === 8) { base(.16, .07, '#111214'); const fr = new THREE.Mesh(new THREE.CylinderGeometry(.11, .11, .025, 24), mat('#e8b923', GOLD)); fr.rotation.x = Math.PI / 2; fr.position.y = .33; fr.scale.y = 1.15; g.add(fr); C(.018, .02, .18, .14, '#e8b923'); }
-  else { base(.2, .08, '#111214'); C(.04, .07, .12, .14, '#e8b923'); const gl = new THREE.Mesh(new THREE.SphereGeometry(.12, 20, 16), mat('#e8b923', GOLD)); gl.position.y = .33; g.add(gl);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(.15, .01, 6, 30), mat('#ffffff', GOLD)); ring.position.y = .33; ring.rotation.set(1.2, 0, .3); g.add(ring); }
-}
+// cada torneio tem o seu troféu (28-trofeus); t: nível ou { t, n: torneio, v: vice }
+setTimeout(() => setTournaments(TIERS.map(T => T.cities || [])), 0);
+function cup(o, x, y, z, t) { const T = typeof t === 'number' ? { t, n: (TIERS[t] || {}).nome } : t, m = trophyMesh(T.n, T.t, T.v); m.position.set(x, y, z); m.scale.multiplyScalar(.8); o.add(m); }
 // lista dos títulos (do maior nível para o menor), um troféu por título
 function trophyList() { const T = $s.CR.titles || {}, L = []; Object.keys(T).map(Number).sort((a, b) => b - a).forEach(t => { for (let i = 0; i < T[t]; i++) L.push(t); }); return L; }
+// os mesmos títulos com o nome do torneio (do histórico; os antigos, sem registro, usam os torneios daquele nível) e, depois, os vices
+function trophyItems() {
+  const H = $s.CR.history || [], idx = h => TIERS.findIndex(T => T.curto === h.tier), nm = {}, vis = {}; H.forEach(h => { const t = idx(h); if (t < 0) return; if (/^campe/i.test(h.place)) (nm[t] = nm[t] || []).push(h.name); else if (/^vice/i.test(h.place)) (vis[t] = vis[t] || []).push(h.name); });
+  const n = {}, L = trophyList().map(t => { const i = n[t] = (n[t] || 0) + 1, c = TIERS[t].cities || []; return { t, n: (nm[t] || [])[i - 1] || c[(i - 1) % Math.max(1, c.length)] || TIERS[t].nome }; });
+  Object.keys(vis).map(Number).sort((a, b) => b - a).forEach(t => vis[t].forEach(x => L.push({ t, n: x, v: true }))); return L;
+}
 function shelfTrophies(g, x, z, rot, n, wide) {
   const o = new THREE.Group(); o.position.set(x, 0, z); o.rotation.y = -rot * Math.PI / 2; g.add(o); const W = wide ? 3.4 : 2.2;
   box(o, W, 2.2, .45, 0, 1.1, 0, '#4a3628'); for (let k = 0; k < 4; k++) box(o, W - .1, .04, .4, 0, .3 + k * .55, .02, '#7a5a42');
-  const L = trophyList(), per = wide ? 6 : 4, cap = per * 4; // a estante vai enchendo conforme os títulos (os maiores em cima)
+  const L = trophyItems(), per = wide ? 6 : 4, cap = per * 4; // a estante vai enchendo conforme os títulos (os maiores em cima)
   L.slice(0, cap).forEach((t, i) => { const r = 3 - Math.floor(i / per), c = i % per; cup(o, -W / 2 + .35 + c * ((W - .5) / (per - 1)), .32 + r * .55, .05, t); });
   const ex = rot % 2 ? .3 : W / 2, ez = rot % 2 ? W / 2 : .3; solid(x - ex, z - ez, x + ex, z + ez);
 }
@@ -862,7 +852,7 @@ function hallOfFame(g, x, z, rot, n, along) {
 }
 function trophyCase(g, x, z, n) { // vitrine de vidro com os maiores troféus
   box(g, 2.6, .9, .8, x, .45, z, '#2b2d31'); box(g, 2.6, 1.1, .8, x, 1.45, z, '#cfe8f5', { transparent: true, opacity: .25, metalness: .4, roughness: .05 }); solid(x - 1.3, z - .4, x + 1.3, z + .4, 2);
-  trophyList().slice(0, n).forEach((t, i) => cup(g, x - .8 + i * (1.6 / Math.max(1, n - 1)), .92, z, t));
+  trophyItems().slice(0, n).forEach((t, i) => cup(g, x - .8 + i * (1.6 / Math.max(1, n - 1)), .92, z, t));
 }
 let STAR_T = null; // estrela roxa: onde entregar
 function starTex() {
@@ -1530,7 +1520,7 @@ function* buildGen() {
     if (TR.door) { wall(g, x1, z0, x1, z1, WH, '#1d2a4a', [TR.door]); door(sp, x1, TR.door[0], 2, 'z', 1, '#5a3a28'); } else wall(g, x1, z0, x1, z1, WH, '#1d2a4a');
     banner(g, 'Sala de Troféus', cx, WH - .45, z0 + .2, 5, .7, '#0b1a3a', '#e8b923');
     // até 100 troféus: os 12 maiores em pedestais no centro (duas fileiras), o resto nas estantes iluminadas das paredes
-    const L = trophyList().slice(0, 100); L.slice(0, 12).forEach((t, i) => { const r = Math.floor(i / 4), c = i % 4, px2 = cx - 2.4 + c * 1.6, pz2 = z0 + [2.4, 6.4, 8.4][r]; // (corredor livre em z0 + 4,6, da porta lateral)
+    const L = trophyItems().slice(0, 100); L.slice(0, 12).forEach((t, i) => { const r = Math.floor(i / 4), c = i % 4, px2 = cx - 2.4 + c * 1.6, pz2 = z0 + [2.4, 6.4, 8.4][r]; // (corredor livre em z0 + 4,6, da porta lateral)
       box(g, .5, .9, .5, px2, .45, pz2, '#f2efe9'); cup(g, px2, .9, pz2, t); solid(px2 - .3, pz2 - .3, px2 + .3, pz2 + .3);
       banner(g, (TIERS[t] && TIERS[t].curto) || 'Título', px2, .55, pz2 + .26, .46, .16, '#0b1a3a', '#e8b923'); });
     { const rest = L.slice(12), runs = []; // estantes: parede do fundo e paredes laterais (sem tapar as portas)
@@ -1564,7 +1554,7 @@ function* buildGen() {
     for (let i = 0; i < 4; i++) { const b = mine[i % mine.length], c = cols[i % cols.length]; banner(g, b, ax - 9 + i * 6, 1.1, az + 7.82, 5.2, 1, c[0], c[1], Math.PI); banner(g, b, ax - 9 + i * 6, 3.2, az + 8.18, 5.2, 1, c[0], c[1]); }
     [-1, 1].forEach(sd => { const b = mine[(sd > 0 ? 1 : 0) % mine.length]; banner(g, b, ax + sd * 11.82, 1.1, az, 6, 1, '#ffffff', '#1d2a4a', -sd * Math.PI / 2); banner(g, b, ax + sd * 12.18, 2.4, az, 10, 1.6, cols[2][0], '#ffffff', sd * Math.PI / 2); });
     if ($s.CR.master) banner(g, $s.CR.master.brand, ax, 3.4, az - 8.6, 7, 1.1, '#111214', '#ffffff', Math.PI, 'patrocinador master'); }
-  if (crInv('eventos') >= 1) { hallOfFame(g, ax, az + 7.6, Math.PI, 4, 'x'); if (trophyList().length) trophyCase(g, ax - 9.6, az + 5.6, 3); } // sua arena: galeria de fotos e vitrine de troféus
+  if (crInv('eventos') >= 1) { hallOfFame(g, ax, az + 7.6, Math.PI, 4, 'x'); if (trophyItems().length) trophyCase(g, ax - 9.6, az + 5.6, 3); } // sua arena: galeria de fotos e vitrine de troféus
   box(g, 8, .02, 16, ax, .08, az, '#ffffff', { noShadow: true, transparent: true, opacity: .2 });
   { const own = crInv('eventos') >= 1, nb = ($s.CR.master && $s.CR.master.brand) || (($s.CR.sponsors || [])[0] || {}).brand || (own ? 'Arena ' + nameOf($s.CR.me).split(' ')[0] : 'Arena de treino'); realNet(g, ax, az, 8, 'x', nb, own ? '#e30613' : '#1f4fb8'); } solid(ax - 4.4, az - .1, ax + 4.4, az + .1);
   { const lc = '#1f4fb8'; [[8, .06, ax, az - 8], [8, .06, ax, az + 8], [.06, 16, ax - 4, az], [.06, 16, ax + 4, az]].forEach(([w, d, x, z]) => box(g, w, .02, d, x, .09, z, lc, { noShadow: true })); }
@@ -1625,7 +1615,7 @@ const ACT = {
     const kl = K.n === 1 ? K.name + ', de 9 anos, não largou do seu pé a aula toda.' : K.n < 4 ? K.name + ' já acerta o saque por cima!' : K.n < 6 ? K.name + ' ganhou de todos os colegas no treino.' : K.n < 10 ? K.name + ' foi campe' + (K.g === 'f' ? 'ã' : 'ão') + ' do torneio infantil da cidade!' : K.name + ' já treina com os juvenis e quer ser profissional.';
     if (K.n === 10) crNews('Revelação: ' + K.name + ', cri' + a + ' do projeto social de ' + nameOf(C.me).split(' ')[0] + ', é convocad' + a + ' para a seleção juvenil.', '🌱');
     LV.msg('🤝 Aula no projeto (+0,8 de fama). ' + kl); } },
-  salaTrofeus: { txt: () => 'Ver a sala de troféus', run: () => { const L = trophyList(); LV.msg(L.length ? '🏆 ' + L.length + ' títulos. O maior: ' + ((TIERS[L[0]] && TIERS[L[0]].nome) || '') + ' (' + TROPHY_LOOK[L[0]] + '). Cada torneio tem o seu troféu: ' + [...new Set(L)].map(t => TIERS[t].curto + ' = ' + TROPHY_LOOK[t]).join(', ') + '.' : 'Os pedestais estão esperando o primeiro título.'); } },
+  salaTrofeus: { txt: () => 'Ver a sala de troféus', run: () => { const L = trophyList(); LV.msg(L.length ? '🏆 ' + L.length + ' títulos. O maior: ' + ((TIERS[L[0]] && TIERS[L[0]].nome) || '') + ' (' + trophyLook(trophyItems()[0].n, L[0]).nome + '). Cada torneio tem o seu troféu, e os vices ficam aqui em prata.' : 'Os pedestais estão esperando o primeiro título.'); } },
   pet: { txt: () => { const P2 = LV.nearPet; if (!P2) return ''; return !P2.name ? 'Dar um nome ao ' + P2.kind : (P2.kind === 'cachorro' ? (P2.follow ? 'Brincar com ' + P2.name + ' · mandar ficar' : 'Brincar com ' + P2.name + ' · chamar') : 'Fazer carinho em ' + P2.name); }, run: () => petInteract() },
   ctJogo: { txt: () => 'Marcar um jogo-treino', run: () => friendlyPicker() },
   arenaJogo: { txt: () => crInv('eventos') >= 1 ? 'Marcar um jogo-treino na sua arena' : 'Marcar um jogo-treino ($80 a quadra)', run: () => friendlyPicker(crInv('eventos') >= 1 ? 0 : 80) },

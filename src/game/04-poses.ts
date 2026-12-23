@@ -11,7 +11,7 @@ const P = o => Object.assign({ rh: [.2, .42, -.42], rp: [.9, -.6, .3], wx: 1.15,
 // smash), positivo = ombro da raquete para a rede (de costas, como na verônica) · hp: giro do quadril sob o tronco (o quadril
 // abre antes do tronco nos golpes grandes: cadeia cinética pés → quadril → tronco → braço)
 function newPose() { return P({}); }
-const READY = P({ rh: [-.03, .42, -.5], lh: [-.08, .64, -.52], rp: [.3, -1, .1], wx: 1.8, wr: 1.8 }); // prontidão: raquete centralizada e afastada do corpo, mão dominante no cabo e a outra no coração da raquete (pronta para ir ao backhand)
+const READY = P({ rh: [-.03, .42, -.56], lh: [-.08, .64, -.58], rp: [.3, -1, .1], wx: 1.8, wr: 1.8 }); // prontidão: raquete centralizada e afastada do corpo, mão dominante no cabo e a outra no coração da raquete (pronta para ir ao backhand)
 // quadros-chave em u = 0, .3 (armado), .45 (contato), .75 (terminação), 1
 const KU = [0, .3, .45, .75, 1];
 const SMASH_U = [0, .3, .37, .45, .72, 1]; // o smash tem uma fase extra: a raquete cai atrás das costas
