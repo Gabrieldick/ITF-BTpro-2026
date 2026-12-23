@@ -38,6 +38,8 @@ const REC = () => ($s.CR.talkRec = $s.CR.talkRec || []);
 // sorteia evitando o que saiu nas últimas ~40 falas (chave = prefixo + índice)
 function pickFresh(arr, key) { const rec = REC(); let opts = arr.map((x, i) => i).filter(i => !rec.includes(key + i)); if (!opts.length) opts = arr.map((x, i) => i); const i = pick(opts); rec.push(key + i); if (rec.length > 40) rec.splice(0, rec.length - 40); return arr[i]; }
 const OUTLETS = [['TV Litoral', '📺'], ['Portal Beach360', '🌐'], ['Rádio Areia FM', '📻'], ['Podcast Saque & Voleio', '🎙️'], ['Revista Pé na Areia', '📰'], ['BT Global News', '🌍'], ['Canal Smash', '📺'], ['Jornal do Circuito', '📰'], ['Beach Tennis Brasil', '📱'], ['Rede Praia Esporte', '📺'], ['Podcast Fora da Linha', '🎙️'], ['Areia Quente TV', '📺']];
+// imprensa do circuito amador: gente do clube e do bairro
+const OUT_AM = [['Rádio do Bairro', '📻'], ['Portal da Cidade', '📰'], ['Instagram do clube', '📱'], ['Grupo do torneio', '📱'], ['Blog Areia Amadora', '🌐'], ['Jornal do Bairro', '📰']];
 const REPORTERS = [['Marina Teles', 'f'], ['Rodrigo Arantes', 'm'], ['Camila Duarte', 'f'], ['Felipe Monteiro', 'm'], ['Bia Kaneko', 'f'], ['Thiago Lacerda', 'm'], ['Luana Prado', 'f'], ['Gustavo Rezende', 'm'], ['Paula Vasconcelos', 'f'], ['Diego Sampaio', 'm'], ['Renata Okada', 'f'], ['Caio Bittencourt', 'm']];
 // tom das respostas → personalidade e efeito
 const TONES = {
@@ -134,7 +136,7 @@ const QA = {
 // ---------- perguntas que dependem do seu momento (ranking, fama, títulos, sequência, nível do torneio, notas, idade) ----------
 // k: em que entrevistas aparece; w: quando faz sentido. Escolhidas antes das genéricas na maioria das vezes (sem nomes no
 // texto, para a voz gravada valer em todas as carreiras)
-const X = (k, w, q, a) => Object.assign(Q(q, a), { k, w });
+const X = (k, w, q, a, p) => Object.assign(Q(q, a), { k, w, p: p || 1 }); // p: relevância (3 = o assunto do dia; 1 = pano de fundo)
 const QX = [
   // ---- número 1 / topo do ranking
   X(['titulo', 'vitoria'], D => D.no1, 'Você é [a|o] número um do mundo. Pesa carregar esse posto em cada torneio?', { c: 'Pesa nada. Eu trabalhei para estar aqui e quero ficar muito tempo.', h: 'Pesa um pouco, sim. Todo mundo joga o melhor jogo da vida contra a gente.', t: 'Muda a forma como os outros jogam contra mim. Tenho que me adaptar mais rápido.', b: 'Pesa na mala: agora tem mais troféu para carregar.', e: 'Às vezes eu ainda não acredito. Lembro de quando eu sonhava com isso.' }),
@@ -172,7 +174,55 @@ const QX = [
   // ---- ritmo da temporada
   X(['vida', 'pre'], D => D.tourneys >= 10, 'Você jogou muitos torneios nesta temporada. O corpo está aguentando?', { t: 'Planejamos pausas e recuperação. Gelo, fisioterapia e sono.', h: 'Está cansado, mas é o preço de estar sempre competindo.', c: 'Aguenta. Eu treino para isso.', b: 'O corpo reclama, mas eu finjo que não ouço.', e: 'Tem semana que eu acordo [moída|moído], mas a vontade de jogar fala mais alto.' }),
   X(['vida'], D => D.money >= 500000, 'Com os prêmios e patrocínios, sua vida mudou bastante. O que você fez de mais especial?', { e: 'Dei uma casa para os meus pais. Nada paga isso.', h: 'Investi no projeto social do meu bairro. É o que mais me orgulha.', b: 'Comprei um freezer só para água de coco.', c: 'Construí a estrutura de que eu precisava para ser a melhor.', r: 'Isso eu prefiro guardar para mim.' }),
+  // ---- a fase do torneio e o jogo que acabou de acontecer
+  X(['vitoria', 'zebra'], D => D.rem === 1 && D.lv !== 'amador', 'Vocês estão na final! Dá para comemorar ou a cabeça já está no próximo jogo?', { t: 'Cabeça na final. Hoje é gelo, comida e vídeo dos adversários.', b: 'Comemoro até a sobremesa. Depois disso, só final.', e: 'Deixa eu curtir cinco minutos. Eu lutei muito por isso.' }, 3),
+  X(['vitoria', 'zebra'], D => D.rem === 2 && D.tier >= 6, 'Semifinal num torneio deste tamanho. Era a meta da semana?', { c: 'A meta é o troféu. A semifinal é só o caminho.', h: 'Era chegar até aqui. O que vier agora é lucro.', t: 'A meta era jogar bem na rede. O resultado veio junto.' }, 2),
+  X(['vitoria'], D => D.estreia && D.lv === 'elite', 'Estreia é sempre perigosa. O que você tirou deste primeiro jogo?', { t: 'O ritmo. Agora eu já sei como a bola está andando nesta areia.', h: 'O alívio. A primeira partida é a mais nervosa.', c: 'A certeza de que eu cheguei bem.' }, 2),
+  X(['vitoria'], D => D.close, 'O jogo foi decidido no detalhe. Onde você ganhou essa partida?', { t: 'Na devolução. No fim eu parei de arriscar e fiz eles jogarem.', e: 'Na vontade. Eu não queria sair daquela quadra com derrota.', h: 'Podia ter caído para qualquer lado. Hoje caiu para o nosso.' }, 2),
+  X(['vitoria'], D => D.easy, 'O placar foi bem largo. Foi fácil mesmo ou só pareceu?', { h: 'Só pareceu. Quando o plano funciona, engana.', c: 'Quando eu jogo assim, fica fácil.', t: 'A gente sacou bem e não deu ritmo. Isso muda tudo.' }, 2),
+  X(['derrota'], D => D.close, 'Perder por tão pouco dói mais do que perder feio?', { e: 'Dói muito. Vou rever esse último game a noite inteira.', h: 'Dói, mas mostra que estamos perto.', t: 'Foram duas bolas. Duas. É nelas que eu vou trabalhar.' }, 2),
+  X(['derrota'], D => D.easy, 'O placar foi pesado hoje. O que não funcionou?', { t: 'O saque. Sem ele eu passei o jogo inteiro me defendendo.', h: 'Quase nada funcionou. Mérito de quem ganhou.', r: 'Prefiro ver o vídeo antes de falar.' }, 2),
+  X(['vitoria', 'zebra'], D => D.revanche, 'Vocês tinham perdido desses adversários antes. O que mudou desta vez?', { t: 'Estudei as derrotas. Hoje eu sabia onde cada bola ia cair.', c: 'Mudou que eu cansei de perder para eles.', h: 'Pequenos ajustes, e um pouco de sorte também.' }, 3),
+  X(['vitoria'], D => D.fregues, 'Contra essa dupla você só ganha. Já virou freguesia?', { b: 'Não fala isso alto, que dá azar!', h: 'De jeito nenhum. Todo jogo começa do zero.', po: 'Os números estão aí. Eu não preciso falar nada.' }, 2),
+  X(['derrota'], D => D.nemesis, 'Mais uma derrota para os mesmos adversários. Eles viraram um fantasma?', { h: 'Eles leem bem o meu jogo. Preciso mudar alguma coisa.', c: 'Fantasma nenhum. A próxima é minha.', po: 'Eles jogam para não perder. Uma hora isso não basta.' }, 3),
+  X(['vitoria', 'zebra', 'titulo'], D => D.riv, 'Ganhar de um rival tem um sabor diferente?', { e: 'Tem, não vou mentir. Dormi pensando neste jogo.', h: 'Respeito muito quem estava do outro lado. Um puxa o outro.', po: 'Tem. Ainda mais depois do que andaram falando.' }, 3),
+  X(['derrota', 'vice'], D => D.riv, 'Perder justo para um rival. Como se digere isso?', { r: 'Calado e treinando.', e: 'Não se digere. Fica aqui até o próximo encontro.', h: 'Dando os parabéns. Hoje foi o dia deles.' }, 3),
+  X(['vitoria'], D => D.sm >= 5, 'Foram muitos smashes vencedores hoje. É a sua grande arma?', { c: 'É. Se a bola subir, acabou o ponto.', t: 'É consequência. O smash só aparece quando a bola anterior foi boa.', pa: 'Quem prepara a jogada é a minha dupla. Eu só termino.' }, 2),
+  X(['vitoria', 'derrota'], D => D.wind >= 5, 'O vento estava muito forte. Quanto isso mudou o jogo?', { t: 'Mudou tudo. Contra o vento é lob curto, a favor é bola no pé.', b: 'Teve bola que foi, voltou e pediu um coco.', h: 'Atrapalhou os dois lados igual. Não serve de desculpa.' }, 2),
+  // ---- circuito amador: conversa de clube, não de coletiva
+  X(['titulo'], D => D.lv === 'amador', 'Campeões do torneio! Quem estava na arquibancada torcendo por vocês?', { e: 'Minha família inteira. Minha mãe gritou mais do que o juiz.', b: 'Três amigos e um cachorro. E o cachorro entende de beach tennis.', h: 'O pessoal do clube. Esse troféu é deles também.' }, 2),
+  X(['titulo', 'vice', 'vitoria'], D => D.lv === 'amador', 'Você joga por diversão ou sonha com o circuito profissional?', { e: 'Eu sonho com isso todo dia.', c: 'Anota o meu nome. Você ainda vai me ver lá.', h: 'Por enquanto é diversão, mas eu levo a sério.' }, 2),
+  X(['derrota', 'vice'], D => D.lv === 'amador', 'Não deu desta vez. Semana que vem tem mais?', { b: 'Claro! Agora eu devo um churrasco para a turma.', t: 'Tem. E antes disso tem muito treino de saque.', h: 'Tem sim. Eu ainda estou aprendendo.' }, 2),
+  X(['pre'], D => D.lv === 'amador', 'É um dos seus primeiros torneios. Dá frio na barriga?', { e: 'Muito! Quase esqueci a raquete em casa.', b: 'O frio na barriga é fome. Eu nem almocei.', h: 'Dá, mas eu vim para aprender.' }, 2),
+  X(['titulo'], D => D.tier === 2 && D.firstAtTier, 'Título na categoria mais alta do amador. O próximo passo é o circuito profissional?', { c: 'É, e eu já estou de malas prontas.', h: 'Vou tentar. Sei que o nível lá é outro.', t: 'É. Preciso ganhar físico antes, e já tenho um plano.' }, 3),
+  // ---- primeiros passos no profissional
+  X(['pre', 'vitoria'], D => D.lv === 'base' && D.firstPro, 'Você está chegando agora ao circuito profissional. O que mais assusta?', { h: 'A velocidade. A bola volta sempre.', b: 'O preço da água no hotel.', c: 'Nada. Eu esperei muito por isto.' }, 3),
+  X(['vitoria', 'titulo'], D => D.lv === 'base' && D.rk > 0 && D.rk <= 60, 'Os pontos daqui ajudam a entrar nos torneios maiores. Você faz essas contas?', { t: 'Faço. Sei exatamente quantos pontos faltam.', b: 'Minha dupla faz. Eu só bato na bola.', h: 'Prefiro não olhar. Quando eu olho, eu jogo mal.' }, 2),
+  X(['derrota'], D => D.lv === 'base' && D.no10fav, 'Você está acima do nível deste torneio no papel. Faltou motivação?', { h: 'Não. Faltou respeitar mais o jogo, e isso é culpa minha.', c: 'Faltou acertar a mão. Motivação eu tenho de sobra.', po: 'Quem fala isso nunca jogou com este vento e nesta areia.' }, 3),
+  // ---- ranking que acabou de mudar
+  X(['titulo', 'vice', 'marco'], D => D.newNo1, 'É oficial: você é [a nova|o novo] número um do mundo! O que passa pela sua cabeça?', { e: 'Passa [aquela menina|aquele menino] que treinava até escurecer.', h: 'Que é emprestado. Amanhã alguém já quer tirar de mim.', c: 'Que demorou, mas chegou.' }, 4),
+  X(['titulo', 'vice', 'marco', 'derrota'], D => D.newTop10, 'Você acaba de entrar no top dez do mundo. Caiu a ficha?', { e: 'Ainda não. Eu tirei foto da tabela para acreditar.', c: 'Caiu. E a próxima ficha é o top três.', h: 'Mais ou menos. Entrar é difícil, ficar é pior.' }, 3),
+  X(['titulo', 'vice'], D => D.rkUp >= 8, 'Você deu um salto no ranking nesta semana. Esperava subir tão rápido?', { h: 'Não. Eu só queria ganhar um jogo de cada vez.', c: 'Esperava. O ranking é que estava atrasado.', t: 'O calendário foi pensado para isso. Funcionou.' }, 2),
+  X(['derrota', 'pre', 'balanco'], D => D.rkUp <= -5 && D.rk > 0, 'Você vem caindo no ranking. Isso tira o seu sono?', { h: 'Tira um pouco. Mas a resposta está no treino.', c: 'Não. Eu sei o jogo que eu tenho.', r: 'Prefiro não falar de ranking agora.' }, 2),
+  // ---- expectativa antes do torneio
+  X(['pre'], D => D.defende, 'Você defende o título aqui. É mais difícil ganhar ou repetir?', { t: 'Repetir. Agora todos já estudaram como eu ganhei.', c: 'Para mim, os dois. E eu vim fazer os dois.', h: 'Repetir, sem dúvida. A pressão muda de lado.' }, 3),
+  X(['pre'], D => D.jaJogou && !D.defende, 'Você já jogou este torneio antes. O que aprendeu da última vez?', { t: 'Que a areia aqui é pesada. Desta vez treinei com mais perna.', b: 'Que o melhor pastel fica atrás da quadra três.', h: 'Que não existe jogo fácil nesta chave.' }, 2),
+  X(['pre'], D => D.titleStreak >= 2, 'Você chega embalad[a|o] por títulos seguidos. O perigo é relaxar?', { t: 'É. Por isso esta semana eu treinei mais do que na anterior.', c: 'Relaxar não faz parte do meu vocabulário.', h: 'O perigo é achar que já ganhou. Eu não acho.' }, 3),
+  X(['pre'], D => D.volta, 'É o seu retorno depois da lesão. Como está o corpo?', { h: 'Bem, mas com medo ainda. Vou sentir no primeiro jogo.', e: 'Inteiro. Eu chorei quando pisei na areia de novo.', t: 'Os exames estão limpos. Agora falta ritmo.' }, 3),
+  // ---- balanço da temporada
+  X(['balanco'], D => D.fimAno && D.titS >= 3, 'A temporada termina com vários títulos. Que nota você dá para o seu ano?', { c: 'Nove e meio. O meio que falta eu busco no ano que vem.', h: 'Oito. Ainda deixei jogos ganhos escaparem.', pa: 'Dez para a minha dupla. Para mim, um oito.' }, 3),
+  X(['balanco'], D => D.fimAno && D.titS < 3, 'O ano acabou e os títulos foram poucos. Foi uma temporada perdida?', { h: 'Perdida não. Foi de aprendizado, e aprender custa caro.', t: 'Mudei o meu jogo no meio do ano. O resultado vem depois.', po: 'Perdida é a opinião de quem só olha troféu.' }, 3),
+  X(['balanco'], D => !D.fimAno, 'Começo de temporada. O que não pode faltar neste ano?', { c: 'Título grande. Eu não aceito menos do que isso.', t: 'Regularidade. Quero chegar longe em todos os torneios.', b: 'Protetor solar e café. O resto a gente resolve.' }, 2),
+  X(['balanco'], D => !D.fimAno && D.top10, 'Você começa o ano entre [as melhores|os melhores] do mundo. O objetivo é o Mundial?', { c: 'O Mundial é o único troféu em que eu penso.', h: 'É chegar bem até lá. São cinquenta semanas de estrada.', t: 'É. Todo o calendário foi montado para chegar no auge em dezembro.' }, 3),
 ];
+for (const [re, v] of [[/mundial! O que|Primeiro título da carreira|É o Mundial/, 3], [/número um|sequência só cresce|Primeiro título neste nível|Sand Series|BT400|caiu cedo|final perdida|piores atuações|Foi um show|primeiras rodadas/, 2]]) for (const x of QX) if (re.test(x.q) && x.p < v) x.p = v;
+// perguntas genéricas que só fazem sentido em certas situações (vento sem vento, elogio ao smash sem smash, "já jogou aqui" sem ter jogado…)
+const COND = [[/com esse vento/, D => D.wind >= 3.5], [/O calor pesou/, D => D.heat], [/comentou o seu smash/, D => D.sm >= 3], [/virou um jogo complicado|pareceu escapar|Teve uma chance clara/, D => D.close],
+  [/pareciam tranquilos/, D => !D.close], [/dupla de nível alto|sobre favoritos|Os rankings/, D => D.forte], [/O público vibrou|A torcida esperava/, D => D.lv === 'elite' || D.fama >= 35], [/próximo jogo já é amanhã/, D => D.rem >= 1],
+  [/O que o técnico falou/, D => D.coach], [/vão continuar juntos/, D => D.mood < 55], [/abaixo do normal/, D => D.lastR > 0 && D.lastR < 7], [/muda no ranking/, D => D.tier >= 3 && !D.top3], [/título mais importante/, D => D.firstAtTier && D.tier >= D.maxT],
+  [/já jogou bem aqui/, D => D.jaBem], [/depois de tantas viagens/, D => D.tier >= 3 && D.tourneys >= 4], [/chega em boa fase/, D => D.boa], [/A chave do|começa amanhã/, D => D.tier >= 3], [/saudade de casa/, D => D.lv !== 'amador'],
+  [/entrou de vez no grupo das dez/, D => D.boa && D.lv === 'elite'], [/Pouca gente conhecia/, D => D.lv !== 'amador' && D.fama < 35]];
+const cabe = (x, D) => COND.every(([re, w]) => !re.test(x.q) || w(D));
 // gênero nas falas: [feminino|masculino] (a voz gravada tem as duas versões)
 const gsel = (s, fem) => String(s).replace(/\[([^|\]]*)\|([^\]]*)\]/g, (m, a, b) => fem ? a : b);
 // o seu momento na carreira, para escolher as perguntas: ranking, fama, títulos, sequências, nível do torneio, notas, idade
@@ -182,6 +232,13 @@ function ctxStats(D, t) {
   Object.assign(D, { rk, no1: rk === 1, top3: rk > 0 && rk <= 3, top10: rk > 0 && rk <= 10, fama: C.fama || 0, titles, firstTitle: titles === 1, money: C.money || 0, age: C.age || 25,
     titleStreak: lead(/campe/i), viceStreak: lead(/vice/i), lossStreak: lead(/^(?!.*(campe|vice|semi)).*$/i), tourneys: H.filter(h => h.s === C.season).length,
     tier: t ? (t.tier || 0) : 0, firstAtTier: !!(t && (C.titles || {})[t.tier] === 1), avg: t && t.rN ? t.rS / t.rN : 0, lastR: t && t.lastRating ? t.lastRating.r : 0, fem: !!(C.me && C.me.fem) });
+  // relevância: circuito amador (0–2), base do profissional (BT10–BT100) ou elite (BT200 para cima, seleções); fora de torneio vale o nível que você já joga
+  const tt = t ? (t.special === 'estadual' ? 4 : t.special ? 8 : t.tier || 0) : crMaxTier(), tid = t ? String(t.name || '') : '', J = (t && t.jogo) || {};
+  const antes = t ? H.filter(h => h.name === tid && !(h.s === C.season && h.w === C.week)) : [], bom = h => /campe|vice|semi/i.test(h.place || '');
+  Object.assign(D, { lv: tt <= 2 ? 'amador' : tt <= 5 ? 'base' : 'elite', maxT: Math.max(0, ...Object.keys(C.titles || {}).filter(k => C.titles[k] > 0).map(Number)), mood: C.mood ?? 60, coach: C.coach > 0,
+    firstPro: tt >= 3 && !H.some(h => !/AMADOR/.test(h.tier || '')), jaJogou: antes.length > 0, jaBem: antes.some(bom), defende: !!antes[0] && /^campe/i.test(antes[0].place || ''), boa: H.slice(0, 3).filter(bom).length >= 2,
+    rkUp: C.rk0 && rk ? C.rk0 - rk : 0, newNo1: rk === 1 && C.rk0 > 1, newTop10: rk > 1 && rk <= 10 && C.rk0 > 10, volta: !!C.voltaLesao, titS: H.filter(h => h.s === C.season && /^campe/i.test(h.place || '')).length, fimAno: C.week >= 50,
+    no10fav: rk > 0 && rk <= 15 }, J);
   return D;
 }
 const Q_OPEN = { vitoria: ['', '', 'Parabéns! ', 'Com essa torcida toda… ', 'Ainda sem fôlego, né? '], zebra: ['', 'Que zebra! ', 'Que resultado! '], derrota: ['', '', 'Sei que é um momento difícil, mas… ', 'Rapidinho: '],
@@ -196,19 +253,23 @@ function fill(s, D) { return s.replace(/\{(\w)\}/g, (m, k) => D[k] || '').replac
 function join(pre, txt, D) { const base = fill(txt, D); pre = pre.replace(/\{(\w)\}/g, (m, k) => D[k] || ''); return pre + (pre && /([,:]|\bmas)\s*$/.test(pre) && !/^\{/.test(txt) && !/^[A-Z]{2}/.test(base) ? base.charAt(0).toLowerCase() + base.slice(1) : base); }
 function makeInterview(kind, D, extra) {
   // sem parceiro (simples) ou sem rival: só perguntas que não dependem deles
-  const ok = x => (D.p || !/\{p\}|\bvocês\b|juntos/i.test(x.q)) && (D.r || !/\{r\}/.test(x.q)) && !(D.top3 && /muda no ranking/.test(x.q)), pool = (QA[kind] || QA.vitoria).filter(ok);
-  // perguntas do seu momento (número um, sequência de títulos, Mundial, notas da semana, idade…) vêm na maioria das vezes
-  if (D.rk === undefined) ctxStats(D, null);
+  if (D.lv === undefined) ctxStats(D, null);
+  const usadas = D.usadas || (D.usadas = []); // numa coletiva, cada pergunta é sobre outro assunto
+  const ok = x => (D.p || !/\{p\}|\bvocês\b|juntos/i.test(x.q)) && (D.r || !/\{r\}/.test(x.q)) && !usadas.includes(x.q) && cabe(x, D), rec = REC(), nova = x => !rec.includes('q' + fnv(x.q));
+  // as do seu momento (fase, placar, rival, ranking, sequência, Mundial…) vêm primeiro, da mais relevante para a menos; as genéricas completam
   const cx = QX.filter(x => x.k.includes(kind) && ok(x) && (() => { try { return x.w(D); } catch (e) { return false; } })());
-  const it0 = cx.length && Math.random() < .72 ? pickFresh(cx, 'x' + kind) : pickFresh(pool.length ? pool : QA.vida, 'q' + kind);
+  const cn = cx.filter(x => nova(x) || x.p >= 4), top = cn.length ? Math.max(...cn.map(x => x.p)) : 0, best = cn.filter(x => x.p >= Math.min(top, 3) - (Math.random() < .25 ? 1 : 0));
+  const pool = (QA[kind] || QA.vida).filter(ok), pn = pool.filter(nova);
+  const it0 = best.length && (top >= 2 || Math.random() < .6) ? pick(best) : pn.length ? pick(pn) : cx.length ? pick(cx) : pick(pool.length ? pool : QA.vida.filter(x => !usadas.includes(x.q)));
+  usadas.push(it0.q); rec.push('q' + fnv(it0.q)); if (rec.length > 40) rec.splice(0, rec.length - 40);
   const it = { q: gsel(it0.q, D.fem), a: Object.fromEntries(Object.entries(it0.a).map(([k, v]) => [k, gsel(v, D.fem)])) };
   let tones = Object.keys(it.a).filter(t => (D.p || !/\{p\}/.test(it.a[t])) && (t !== 'parceiro' || D.p) && (t !== 'polemico' || Math.random() < .85));
   tones.sort(() => Math.random() - .5); tones = tones.slice(0, 3);
-  const [out, ico] = pickFresh(OUTLETS, 'o'), [rep, rg] = pickFresh(REPORTERS, 'r');
+  const [out, ico] = D.out || (D.out = D.lv === 'amador' ? pickFresh(OUT_AM, 'oa') : D.lv === 'base' ? pickFresh(OUTLETS.concat(OUT_AM.slice(0, 2)), 'ob') : pickFresh(OUTLETS, 'o')), [rep, rg] = pickFresh(REPORTERS, 'r');
   // vq / v: os textos-modelo (sem os nomes) para achar as falas gravadas
-  const qo = /!/.test(it.q) ? '' : pick(Q_OPEN[kind] || ['']); // pergunta que já abre com exclamação dispensa a abertura
+  const qo = /!/.test(it.q) || (extra && extra.n > 1) ? '' : pick((Q_OPEN[kind] || ['']).filter(x => !(D.fem && /Bem-vindo|tranquilo/.test(x)) && !(D.lv === 'amador' && /torcida|Semana enorme|Que semana/.test(x)) && !(/fôlego/.test(x) && D.easy))); // pergunta que já abre com exclamação dispensa a abertura
   return Object.assign({ type: 'entrevista', kind, outlet: out, ico, rep, rg, q: join(qo, it.q, D), vq: [qo, it.q],
-    opts: tones.map(t => { const pre = pick(A_OPEN[t] || ['']); return { tone: t, txt: join(pre, it.a[t], D), v: [pre, it.a[t]] }; }) }, extra || {});
+    opts: tones.map(t => { const pre = pick(A_OPEN[t] || ['']); return { tone: t, txt: join(pre, it.a[t], D).replace('(emocionado)', D.fem ? '(emocionada)' : '(emocionado)'), v: [pre, it.a[t]] }; }) }, { aud: D.lv === 'amador' ? .4 : D.lv === 'base' ? .8 : 1.4 }, extra || {});
 }
 
 // ---------- histórias de várias etapas ----------
@@ -291,13 +352,17 @@ function ctx() {
   const x = C.arc && C.arc.season === C.season ? C.arc.name : (() => { try { const top = crRanking().filter(q => q.id !== 'crme' && q.id !== C.partner).slice(0, 12); return shortOf(crChar(pick(top).id)); } catch (e) { return 'Kozlov'; } })();
   return { p, r, x, k: pick(['Lara', 'Pedrinho', 'Malu', 'Davi', 'Helena', 'Theo', 'Sofia', 'Bento', 'Alice', 'Joaquim']), c: (C.tour && C.tour.name || pick(['Florianópolis', 'Rio de Janeiro', 'Fortaleza', 'Vitória', 'Maceió'])).replace(/^.*? · /, '').replace(/ · .*$/, '').replace(/^BT\d+ /, '') };
 }
-function queue(item) { const C = $s.CR; if (!C) return; C.talks = C.talks || []; if (C.talks.length < 3) C.talks.push(item); }
+function queue(item) { const C = $s.CR; if (!C) return; C.talks = C.talks || []; if (C.talks.length < 4) C.talks.push(item); }
+// n perguntas seguidas do mesmo encontro com a imprensa; mom: onde e quando ("Beira da quadra · semifinal do BT100 Vitória")
+function queueInt(kind, D, n, mom, extra) { for (let i = 1; i <= n; i++) queue(makeInterview(kind, D, Object.assign({ mom, n: i, nn: n }, extra))); }
+const faseNome = r => r === 0 ? 'final' : r === 1 ? 'semifinal' : r === 2 ? 'quartas de final' : r === 3 ? 'oitavas de final' : 'primeira rodada';
+const doT = t => String(t.name || 'torneio').replace(/ · .*$/, '');
 // efeitos de uma escolha → lista de "chips" para mostrar
 function applyEff(e) {
   const C = $s.CR, chips = [], d = {};
   ['conf', 'car', 'foco', 'temp'].forEach(k => { if (e[k]) d[k] = e[k]; });
   persAdd(d);
-  if (e.fama) { crAddFama(e.fama); chips.push((e.fama > 0 ? '+' : '') + e.fama + ' fama'); }
+  if (e.fama) { crAddFama(e.fama); chips.push((e.fama > 0 ? '+' : '') + String(e.fama).replace('.', ',') + ' fama'); }
   if (e.mood && C.partner) { crMood(e.mood); chips.push('humor de ' + shortOf(crChar(C.partner)) + ' ' + (e.mood > 0 ? '+' : '') + e.mood); }
   if (e.chem && C.partner) { crChemAdd(e.chem); chips.push('+' + e.chem + ' química'); }
   if (e.money) { C.money = Math.max(0, (C.money || 0) + e.money); chips.push((e.money > 0 ? '+' : '−') + money(Math.abs(e.money))); }
@@ -320,7 +385,7 @@ function answerTalk(i) {
   let chips = [], reply = '';
   if (T.type === 'entrevista') {
     const o = T.opts[i], tn = TONES[o.tone]; reply = o.txt; T.vr = o.v;
-    const e = Object.assign({}, tn.d, { fama: tn.fama * (T.big ? 2 : 1), mood: tn.mood, chem: tn.chem, pe: tn.pe });
+    const e = Object.assign({}, tn.d, { fama: Math.round(tn.fama * (T.aud || 1) * (T.big ? 1.5 : 1) * (T.nn > 1 ? .6 : 1) * 10) / 10, mood: tn.mood, chem: tn.chem, pe: tn.pe });
     if (tn.risk && Math.random() < .35) { e.fama = -2; e.sponsorRisk = true; }
     chips = applyEff(e); chips.unshift(tn.chip);
     if (e.sponsorRisk) chips.push('a fala repercutiu mal com um patrocinador');
@@ -340,23 +405,33 @@ const absW = () => ($s.CR.season - 1) * 52 + $s.CR.week;
 
 // ---------- ganchos da carreira ----------
 // depois de cada jogo seu num torneio (vitória marcante ou derrota): entrevista rápida às vezes
-HIST.afterMatch = (won, opp, tour) => {
+// (a frequência segue a relevância: quase nada no amador; na elite, quanto mais perto da final, rival em quadra ou zebra, mais imprensa)
+HIST.afterMatch = (won, opp, tour, info) => {
   if (!$s.CR || !tour || tour.done) return;
-  const D = ctx(); D.o = opp ? opp : 'o adversário';
-  if (tour.lastRating) { tour.rS = (tour.rS || 0) + tour.lastRating.r; tour.rN = (tour.rN || 0) + 1; } ctxStats(D, tour);
-  const upset = won && tour.teams && tour.teams[tour.me] && opp && tour.zebra;
-  if (Math.random() < (upset ? .8 : won ? .22 : .15)) queue(makeInterview(upset ? 'zebra' : won ? 'vitoria' : 'derrota', D, { big: false }));
+  if (tour.lastRating) { tour.rS = (tour.rS || 0) + tour.lastRating.r; tour.rN = (tour.rN || 0) + 1; }
+  tour.jogo = Object.assign({}, info); tour.opp = opp || '';
+  if (!won && !(tour.gs && tour.round < 3)) return; // eliminado: quem fala é a entrevista de fim de torneio
+  const rem = tour.jogo.rem; if (won && rem === 0) return; // campeão: idem
+  const D = ctx(); D.o = opp ? opp : 'o adversário'; D.t = tour.name; ctxStats(D, tour); D.rem = rem; 
+  const upset = won && tour.zebra; D.estreia = tour.round === 0;
+  const pr = (D.lv === 'amador' ? .03 : D.lv === 'base' ? .1 : .18) + (D.lv === 'amador' ? 0 : rem === 1 ? .35 : rem === 2 ? .15 : 0) + (D.lv === 'amador' ? 0 : D.fama / 600) + (D.riv ? .3 : 0) + (upset ? .45 : 0) + (D.firstPro ? .4 : 0);
+  if (Math.random() < pr) queueInt(upset ? 'zebra' : won ? 'vitoria' : 'derrota', D, 1, 'Beira da quadra · ' + (tour.gs && tour.round < 3 ? 'fase de grupos' : faseNome(rem)) + ' · ' + doT(tour), { big: false });
 };
-// fim do torneio: coletiva (sempre em título ou final; às vezes nas outras fases)
+// fim do torneio: no amador, um papo rápido; no profissional, zona mista; nos grandes, coletiva com 2 ou 3 perguntas
 HIST.afterTour = (t, place) => {
   if (!$s.CR || !t) return;
-  const D = ctx(); D.t = t.name; D.o = 'a outra dupla'; ctxStats(D, t);
-  const big = (t.tier || 0) >= 5 || t.special;
+  const D = ctx(); D.t = t.name; D.o = t.opp || 'a outra dupla'; ctxStats(D, t);
+  const big = (t.tier || 0) >= 5 || t.special, el = D.lv === 'elite', am = D.lv === 'amador';
+  if (D.newNo1 || D.newTop10) marcos(D.rk);
   if (place >= 3 && $s.CR.partner && !t.special && ($s.CR.mood ?? 60) < 62 && Math.random() < .3) { queueStory('briga', 'a', ctx()); return; }
-  if (place === 0) queue(makeInterview('titulo', D, { big }));
-  else if (place === 1) queue(makeInterview('vice', D, { big }));
-  else if (Math.random() < (big ? .6 : .3)) queue(makeInterview('derrota', D, { big: false }));
+  const loc = am ? 'Depois do jogo' : el ? 'Coletiva' : 'Zona mista', fim = ' · ' + (place === 0 ? 'título' : faseNome(place - 1)) + ' · ' + doT(t);
+  if (place === 0) queueInt('titulo', D, am ? 1 : (t.tier || 0) >= 8 || D.newNo1 ? 3 : (t.tier || 0) >= 4 ? 2 : 1, loc + fim, { big });
+  else if (place === 1) queueInt('vice', D, el ? 2 : 1, loc + fim, { big });
+  else if (Math.random() < (am ? .12 : el ? .6 : .28) + (D.riv ? .2 : 0) + (D.newTop10 ? .4 : 0)) queueInt('derrota', D, D.no1 && el ? 2 : 1, (am ? 'Depois do jogo' : 'Zona mista') + fim, { big: false });
+  $s.CR.voltaLesao = false;
 };
+// marcos do ranking: fica anotado o que já virou notícia
+function marcos(rk) { const M = $s.CR.marcos || ($s.CR.marcos = {}); if (rk === 1) M.no1 = 1; if (rk > 0 && rk <= 10) M.top10 = 1; return M; }
 // começo da semana: etapa de história marcada, história nova, coletiva antes de torneio grande ou entrevista de rotina
 const pBonus = () => Math.round(250 * Math.pow(crMaxTier() + 1, 1.6) / 10) * 10;
 // parceiro com vida própria: contrato (renovação 2 semanas antes de acabar), propostas de outras duplas e pedido de aumento
@@ -407,13 +482,23 @@ HIST.week = () => {
     const ids = Object.keys(STORIES).filter(id => STORIES[id].ok() && !(used[id] && aw - used[id] < 30) && !q.some(x => x.sid === id));
     if (ids.length) { const id = pick(ids); used[id] = aw; queueStory(id, 'a', ctx()); return; }
   }
+  // ranking que virou sem você jogar (os outros perderam pontos) e balanço no começo e no fim da temporada
+  { let rk = 0; try { rk = crRank() || 0; } catch (e) {} const pro = crMaxTier() >= 3;
+    if (!C.marcos) marcos(rk);
+    else if (pro && rk > 0 && ((rk === 1 && !C.marcos.no1) || (rk <= 10 && !C.marcos.top10))) { const D = ctx(); ctxStats(D, null); D.newNo1 = rk === 1 && !C.marcos.no1; D.newTop10 = !D.newNo1; marcos(rk); queueInt('marco', D, D.newNo1 ? 2 : 1, 'Notícia do ranking', { big: true }); return; }
+    const k = C.week >= 51 ? 'f' : C.week <= 3 && C.season > 1 ? 'i' : ''; if (k && (pro || (C.fama || 0) >= 15) && C.balanco !== C.season + k) { C.balanco = C.season + k; const D = ctx(); ctxStats(D, null); D.fimAno = k === 'f'; queueInt('balanco', D, D.lv === 'elite' ? 2 : 1, k === 'f' ? 'Balanço da temporada' : 'Abertura da temporada', { big: D.lv === 'elite' }); return; } }
   const p = pers();
-  if (Math.random() < .09 + (C.fama || 0) / 800) { const D = ctx(); const kinds = ['vida', 'vida']; if (C.partner) kinds.push('parceiro'); if (C.feud || Object.keys(C.rivals || {}).length) kinds.push('rival'); queue(makeInterview(pick(kinds), D, { big: (C.fama || 0) >= 40 })); }
+  if (Math.random() < (crMaxTier() < 3 ? .03 : .09) + (C.fama || 0) / 800) { const D = ctx(); const kinds = ['vida', 'vida']; if (C.partner) kinds.push('parceiro'); if (C.feud || Object.keys(C.rivals || {}).length) kinds.push('rival'); { const k = pick(kinds); queueInt(k, D, (C.fama || 0) >= 60 && k === 'vida' ? 2 : 1, k === 'vida' ? 'Entrevista da semana' : k === 'rival' ? 'Assunto da semana' : 'Sobre a dupla', { big: (C.fama || 0) >= 40 }); } }
   // explosivo: provocações aparecem mais
   if (p.temp >= 70 && !C.feud && Math.random() < .08) queueStory('redes', 'a', ctx());
 };
 // inscrição num torneio grande: coletiva de abertura
-HIST.preTour = (t) => { if (!$s.CR || !t || !((t.tier || 0) >= 6 || t.special) || Math.random() > .55) return; const D = ctx(); D.t = t.name; ctxStats(D, t); queue(makeInterview('pre', D, { big: true })); };
+HIST.preTour = (t) => {
+  const C = $s.CR; if (!C || !t) return; try { C.rk0 = crRank() || 0; } catch (e) {} // o ranking de antes do torneio, para saber quanto mudou
+  const D = ctx(); D.t = t.name; ctxStats(D, t);
+  const nH = (C.history || []).length, pr = D.volta || D.firstPro ? 1 : D.tier >= 9 ? 1 : D.lv === 'elite' ? .45 + (D.defende ? .3 : 0) + D.fama / 500 : D.lv === 'base' ? .12 + (D.defende ? .3 : 0) : nH < 2 ? .5 : 0;
+  if (Math.random() < pr) queueInt('pre', D, D.tier >= 9 ? 3 : D.tier >= 8 || D.no1 && D.lv === 'elite' ? 2 : 1, (D.lv === 'elite' ? 'Coletiva de abertura' : D.lv === 'base' ? 'Antes da estreia' : 'Na inscrição') + ' · ' + doT(t), { big: D.lv === 'elite' });
+};
 HIST.effects = persEffects;
 function queueStory(sid, step, D) { const st = STORIES[sid], s = st.steps[step]; queue({ type: 'historia', sid, step, title: st.title, D, text: fill(s.t(), D), opts: s.o.map(o => ({ txt: fill(o[0], D) })) }); }
 
@@ -482,7 +567,7 @@ function renderTalk() {
   E.querySelector('.talk-snd').textContent = S.settings.voices === false ? '🔇' : '🔊';
   const ent = T.type === 'entrevista';
   E.querySelector('.talk-ico').textContent = ent ? T.ico : '📖';
-  E.querySelector('.talk-out').textContent = ent ? (T.big ? 'Coletiva · ' : 'Entrevista · ') + T.outlet : 'História · ' + T.title;
+  E.querySelector('.talk-out').textContent = ent ? (T.mom || (T.big ? 'Coletiva' : 'Entrevista')) + (T.nn > 1 ? ' · pergunta ' + T.n + ' de ' + T.nn : '') + ' · ' + T.outlet : 'História · ' + T.title;
   E.querySelector('.talk-rep').textContent = ent ? T.rep : 'Você · ' + persWord();
   E.querySelector('.talk-q').textContent = ent ? T.q : T.text;
   const O = E.querySelector('.talk-opts'); O.hidden = false; E.querySelector('.talk-res').hidden = true;
@@ -496,5 +581,5 @@ function persHTML() {
   return '<p class="section-label">Personalidade · ' + persWord() + '</p><div class="pers">' + AXES.map(([k, a, b]) => '<div class="pers-row"><span>' + a + '</span><span class="pers-bar"><i style="left:' + p[k] + '%"></i></span><span>' + b + '</span></div>').join('') + '</div>'
     + '<p class="cr-note">Muda com as respostas em entrevistas e as escolhas nas histórias. ' + (ef.txt.length ? 'Efeitos agora: ' + ef.txt.join(' · ') + '.' : 'Equilibrado: sem efeitos.') + '</p>';
 }
-if (typeof window !== 'undefined') window.__pdoHist = { QX, gsel, ctxStats, STORIES, QA, A_OPEN, Q_OPEN, makeInterview, queueStory, answerTalk, closeTalk, pers, persEffects, renderTalk, ctx };
+if (typeof window !== 'undefined') window.__pdoHist = { HIST, COND, QX, gsel, ctxStats, STORIES, QA, A_OPEN, Q_OPEN, makeInterview, queueStory, answerTalk, closeTalk, pers, persEffects, renderTalk, ctx };
 export { HIST, renderTalk, persHTML, persEffects, say, hush };

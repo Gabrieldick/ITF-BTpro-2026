@@ -1541,9 +1541,15 @@ const crNemesis = id => { const h = crH2HP(id); return h.l >= 3 && h.w === 0; };
 const crArcId = () => $s.CR.arc && $s.CR.arc.season === $s.CR.season ? $s.CR.arc.id : null; // rival do ano (imprensa)
 function crRivalsIn(tm) { return [tm.a, tm.b].filter(id => id && id !== 'crme' && (crRivalP(id) || id === crArcId())); }
 function crRivalOf(tm) { const h = crH2H(tm); return (h.w + h.l >= 3 && h.w >= 1 && h.l >= 1) || crRivalsIn(tm).length > 0; }
+// o que aconteceu no jogo, para as entrevistas: fase, placar apertado ou folgado, retrospecto, rival, nível do adversário e (se jogado) smashes e vento
+function crMatchInfo(won, op, mm) {
+  const t = $s.CR.tour, sc = String(mm.score || '').match(/(\d+)\D+(\d+)/), df = sc ? Math.abs(+sc[1] - +sc[2]) : 2, mx = sc ? Math.max(+sc[1], +sc[2]) : 6, h = op ? crH2H(op) : { w: 0, l: 0 }, L = t.live || {};
+  return { rem: Math.max(0, crNRounds() - 1 - t.round), close: !!sc && df <= 1, easy: !!sc && mx >= 4 && df >= Math.max(3, mx - 1), revanche: won && h.l >= 1 && h.w === 0, fregues: won && h.w >= 3 && h.l === 0, nemesis: !won && h.l >= 2 && h.w === 0,
+    riv: !!(op && crRivalOf(op)), forte: !!op && crTeamOvr(op) >= crTeamOvr(t.teams[t.me]), sm: L.sm || 0, wind: L.sm === undefined ? 0 : L.wind || 0, heat: !!L.heat };
+}
 function crAfterMyMatch(won) {
   const t = $s.CR.tour;
-  if (HIST.afterMatch && t) { const mm = crMyMatch(); if (mm) { const op = t.teams[mm.a === t.me ? mm.b : mm.a]; t.zebra = won && crTeamOvr(op) >= crTeamOvr(t.teams[t.me]) + 4; HIST.afterMatch(won, op ? crTeamName(op).replace(/^.* · /, '') : '', t); } }
+  if (HIST.afterMatch && t) { const mm = crMyMatch(); if (mm) { const op = t.teams[mm.a === t.me ? mm.b : mm.a]; t.zebra = won && crTeamOvr(op) >= crTeamOvr(t.teams[t.me]) + 4; HIST.afterMatch(won, op ? crTeamName(op).replace(/^.* · /, '') : '', t, crMatchInfo(won, op, mm)); t.live = null; } }
   won ? $s.CR.mw = ($s.CR.mw || 0) + 1 : $s.CR.ml = ($s.CR.ml || 0) + 1; // para as conquistas
   if (S.perf && S.perf.ev && S.perf.ev.ventaglio) $s.CR.vent = ($s.CR.vent || 0) + S.perf.ev.ventaglio;
   // provocação aceita: o duelo vale muito
@@ -1943,7 +1949,7 @@ function crNextWeek(note) {
   if ($s.CR.coach > 0 && !--$s.CR.coach) msg += (msg ? ' ' : '') + 'Fim do contrato com o técnico.';
   if ($s.CR.spBet && !--$s.CR.spBet.weeks) { crAddFama(-5); msg += (msg ? ' ' : '') + 'Prazo do desafio da ' + $s.CR.spBet.brand + ' acabou sem título: −5 de fama.'; $s.CR.spBet = null; }
   if ($s.CR.feud && !--$s.CR.feud.weeks) { msg += (msg ? ' ' : '') + 'A provocação de ' + $s.CR.feud.name + ' esfriou.'; $s.CR.feud = null; }
-  if ($s.CR.injury) { $s.CR.injury.weeks -= 1 + (($s.CR.restDays || 0) >= 3 ? 1 : 0); if ($s.CR.injury.weeks <= 0) { msg += (msg ? ' ' : '') + 'Recuperado da lesão: liberado para competir.'; $s.CR.injury = null; } }
+  if ($s.CR.injury) { $s.CR.injury.weeks -= 1 + (($s.CR.restDays || 0) >= 3 ? 1 : 0); if ($s.CR.injury.weeks <= 0) { msg += (msg ? ' ' : '') + 'Recuperado da lesão: liberado para competir.'; $s.CR.injury = null; $s.CR.voltaLesao = true; } }
   $s.CR.restDays = 0;
   crSimWorld();
   $s.CR.week++;
@@ -2179,6 +2185,7 @@ function careerMatchEnded(won, rating) {
   const sTxt = scoreText(), g = S.score.games, hasSets = (S.score.hist || []).length > 0;
   if ($s.CR.prev) { Object.assign(S.settings, { pick: $s.CR.prev.pick, mode: $s.CR.prev.mode, diff: $s.CR.prev.diff, racket: $s.CR.prev.racket, games: $s.CR.prev.games, format: $s.CR.prev.format || 'set', side: $s.CR.prev.side || S.settings.side }); $s.CR.prev = null; }
   if (!mm) return;
+  $s.CR.tour.live = { sm: S.stats.smashes || 0, wind: S.wind ? Math.hypot(S.wind.x, S.wind.z) : 0, heat: !!S.heat };
   mm.w = won ? $s.CR.tour.me : (mm.a === $s.CR.tour.me ? mm.b : mm.a);
   mm.score = hasSets ? sTxt : g[0] + g[1] ? Math.max(g[0], g[1]) + '–' + Math.min(g[0], g[1]) : 'W.O.';
   if ($s.CR.tour.mixed && !$s.CR.tour.states) won = crMixedAfter(mm, won, mm.score);
