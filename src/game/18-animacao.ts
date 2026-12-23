@@ -226,6 +226,15 @@ function srvStyle(p, pose, u) {
 // prévia animada (editor da carreira): anima e move o modelo realista de um jogador que não está em quadra
 S.previewAnim = (p, dt) => { animateAthlete(p, dt); if (p.skin) driveSkin(p); };
 const FP_RDY = { up: -.1, fwd: 0, side: -.08, back: 0, lift: 0, tilt: .5 }; (window as any).__fpRdy = FP_RDY; // 1ª pessoa: o ponto de vista fica sempre nos olhos do boneco
+// preparo antecipado: com a bola vindo para você, os ombros viram e a raquete já vai para o lado do golpe (forehand ou backhand)
+function antecipa(p, pose, dt) {
+  let a = 0; if (S.mode === 'rally' && ball.state === 'live' && S.lastTeam !== p.team && !p.dive && assignee(p.team) === p) { const c = p.antC || (p.antC = { t: -1, id: -1 });
+    if (c.id !== S.hitId || (p.gT || 0) - c.t > .08) { const q = predictPt(p); c.t = p.gT || 0; c.at = q.t ?? 9; c.d = Math.hypot(q.x - p.pos.x, q.z - p.pos.z); const sd = sideOf(p, q); if (c.id !== S.hitId || Math.abs(sd) > .3) c.bh = sd < -.1; c.y = q.y; c.id = S.hitId; }
+    const falta = c.at - ((p.gT || 0) - c.t); if (c.y < 1.7 && c.d < 2.4) a = 1 - smooth(.2, .62, falta); }
+  p.antK = (p.antK || 0) + (a - (p.antK || 0)) * Math.min(1, dt * 9); if (p.antK < .01 || !p.antC) return;
+  const y = p.antC.y, k = p.antK * .7, q = p.antP || (p.antP = newPose()), ak = (y > 1.3 ? 'defesa_alta' : 'defesa') + (p.antC.bh ? '' : '_fh'); poseAt(ACT[ak], KU, .26, q); if (p.antC.bh) mirrorPose(q);
+  for (const i in pose) if (Array.isArray(pose[i])) for (let j = 0; j < 3; j++) pose[i][j] = lerp(pose[i][j], q[i][j], k); else if (i !== 'lunge') pose[i] = lerp(pose[i], q[i], k);
+}
 function animateAthlete(p, dt) {
   const m = p.model; let pose = p.poseT || (p.poseT = newPose());
   const sp = Math.hypot(p.vel.x, p.vel.z), run = clamp(sp / 4.2, 0, 1);
@@ -250,7 +259,7 @@ function animateAthlete(p, dt) {
     // terminação no ritmo de cada golpe: depois do contato a pose anda mais devagar nos golpes grandes (rate < 1) e continua
     // depois do fim do golpe no jogo (p.tail, abaixo) — nada de voltar de uma vez para a espera
     if (p.swing.hit && p.contact && p.swCuId !== p.contact.hitId) { p.swCuId = p.contact.hitId; p.swCu = p.contact.u; }
-    const rate = tailRate(ak) * (/^(curta|toque)/.test(ak) ? .82 : 1) * (p.fpSkinBody ? .6 : 1), cu = p.swing.hit ? (p.swCu ?? .45) : 1, au = swingU > cu ? Math.min(1, cu + (swingU - cu) * rate) : swingU;
+    const rate = tailRate(ak) * (/^(curta|toque)/.test(ak) ? .82 : 1) * (p.fpSkinBody ? .42 : 1), cu = p.swing.hit ? (p.swCu ?? .45) : 1, au = swingU > cu ? Math.min(1, cu + (swingU - cu) * rate) : swingU;
     poseAt(ACT[ak], uOf(ak), au, pose); p.animK = 'swing'; p.animU = au; p.animAk = ak; p.animMir = mirror;
     if (!p.swSty || swingU < (p.swU0 ?? 1) - .2 || p.swSty.ak !== ak) { p.swSty = pickStyle(ak, p.char) || {}; p.swSty.ak = ak; } p.swU0 = swingU; styleSwing(pose, ak, au, p.swSty);
     if (p.swing.hit) smFinish(p, ak, au, cu, pose);
@@ -258,7 +267,8 @@ function animateAthlete(p, dt) {
     // curta alta de forehand: depois do toque a face da raquete acompanha para onde a curta foi
     if (ak === 'curta_alta_fh' && p.swing.hit && ball.state === 'live' && S.lastTeam === p.team) { const f = p.team === 0 ? 1 : -1; pose.wr += clamp(Math.atan2(ball.vel.x * f * (p.lefty ? -1 : 1), -ball.vel.z * f), -.7, .7); } }
   else if (p.tail && !p.dive) { const T = p.tail; T.au = Math.min(1, T.au + dt / T.dur * T.rate); poseAt(ACT[T.ak], uOf(T.ak), T.au, pose); styleSwing(pose, T.ak, T.au, T.sty); smFinish(p, T.ak, T.au, T.cu ?? .45, pose); mirror = T.mirror; tailOn = true; p.animK = 'swing'; p.animU = T.au; p.animAk = T.ak; p.animMir = T.mirror; if (T.au >= 1) p.tail = null; }
-  else { p.tail = null; poseAt(p === human && fpBodyOn ? READY_FP_KEYS : READY_KEYS, READY_U, 0, pose); }
+  else { p.tail = null; poseAt(p === human && fpBodyOn ? READY_FP_KEYS : READY_KEYS, READY_U, 0, pose); antecipa(p, pose, dt); }
+  if (swingU >= 0 || p.charging || tailOn) p.antK = 0;
   if (mirror) mirrorPose(pose);
   // backhand de verdade: na preparação os ombros giram bem (as costas meio viradas para a rede, o ombro da raquete na
   // frente), abrem até o contato e passam um pouco depois; o quadril acompanha menos
@@ -645,7 +655,7 @@ function animateAthlete(p, dt) {
   else if (swingU < 0 && !p.charging && p.rlx > .01 && !celPh && p.prep < .05) { const am = .06 + .12 * run; _e.set(-.27 + .05 * run, -.02 + .1 * run, -.08 - Math.cos(p.gait) * am); _c.lerp(_e, p.rlx); } // mão livre solta ao lado, balançando
   if (p.prep > .05 && ball.state === 'live' && !celPh) { // mão livre aponta a bola
     _e.copy(ball.pos); m.spine.worldToLocal(_e); _g.copy(_e).sub(shL);
-    if (_g.lengthSq() > 1e-4) { _g.normalize(); _e.copy(shL).addScaledVector(_g, .5); _c.lerp(_e, p.prep * .85); }
+    if (_g.lengthSq() > 1e-4) { _g.normalize(); _e.copy(shL).addScaledVector(_g, .552); _c.lerp(_e, Math.min(1, p.prep)); }
   }
   // mão livre: no peixinho vai à areia para apoiar; esticando para uma bola longe, abre para o outro lado (equilíbrio)
   if (p.twoH > 0 && !celPh) { _e.fromArray(pose.rh); _e.x += .07; _e.y += .03; _e.z += .04; _c.lerp(_e, p.twoH); }
@@ -659,7 +669,7 @@ function animateAthlete(p, dt) {
     _c.lerp(_e, p.idl); }
   if (RD && RD.k === 'swim') { const a = RD.ph + Math.PI; _c.set(-.17 - Math.max(0, -Math.sin(a)) * .12, .2 + .5 * Math.cos(a), -.27 * Math.sin(a)); _b.set(-1, 0, .3); }
   else if (RD) { if (RD.k === 'bike') { _c.set(-.23, -.02, -.44); _b.set(-.7, -.4, .4); } else { const sw = Math.sin(RD.t * 1.7 + 1) * .05; _c.set(-.42, -.1 + RD.air * .3 + sw, .06); _b.set(-.3, -1, .2); } }
-  { const gk = swingU < 0 && !p.charging && !noRk && !RD && !celPh && lsW <= 0 && tiltK <= .05 && diveK <= .05 && !pgDir ? (1 - p.idl) * (1 - (p.rlx || 0)) * (p.fpSkinBody ? 1 : 1 - clamp((run - .35) / .4, 0, 1)) * (1 - clamp((p.prep || 0) * 3, 0, 1)) * (1 - (p.twoH || 0)) : 0;
+  { const gk = swingU < 0 && !p.charging && !noRk && !RD && !celPh && lsW <= 0 && tiltK <= .05 && diveK <= .05 && !pgDir ? (1 - p.idl) * (1 - (p.rlx || 0)) * (p.fpSkinBody ? 1 : 1 - clamp((run - .35) / .4, 0, 1)) * (1 - clamp((p.prep || 0) * 3, 0, 1)) * (1 - (p.twoH || 0)) * (1 - (p.antC && !p.antC.bh ? clamp((p.antK || 0) * 2.5, 0, 1) : 0)) : 0;
     p.grip2 = lerp(p.grip2 || 0, gk, 1 - Math.exp(-dt * 12)); } // espera: a mão livre vai ao coração da raquete (modelo 3D)
   if (p.fpSkinBody) { const g = p.grip2 || 0; _c.y += FP_RDY.up * g; _c.z -= FP_RDY.fwd * g; _c.x += FP_RDY.side * g; }
   if (p.cer) cerHand(p, m.armL, shL, -1);
@@ -786,10 +796,10 @@ function updateCamera(dt) {
       // sem sacudir a cabeça na corrida (enjoa): a câmera segue os olhos suavizada, mais no sobe-e-desce que para os lados
       // (suavizada em relação ao corpo, e não ao mundo: assim ela não fica para trás da cabeça na corrida, entrando no pescoço)
       _eye.sub(human.pos); const E = S.fpEye || (S.fpEye = _eye.clone()); if (E.distanceToSquared(_eye) > 1) E.copy(_eye);
-      const kh = 1 - Math.exp(-dt * 14), kv = 1 - Math.exp(-dt * 7); E.x += (_eye.x - E.x) * kh; E.z += (_eye.z - E.z) * kh; E.y += (_eye.y - E.y) * kv; E.y = clamp(E.y, _eye.y - .06, _eye.y + .08); camPos.copy(E).add(human.pos);
+      const gol = human.swing.t >= 0 || human.tail ? 1 : 0, kh = 1 - Math.exp(-dt * (14 + gol * 8)), kv = 1 - Math.exp(-dt * (7 + gol * 7)); // (no golpe a câmera segue o corpo de perto: entra e abaixa junto com o passo) E.x += (_eye.x - E.x) * kh; E.z += (_eye.z - E.z) * kh; E.y += (_eye.y - E.y) * kv; E.y = clamp(E.y, _eye.y - .06, _eye.y + .08); camPos.copy(E).add(human.pos);
       const HB = fpSk && human.skin.B && human.skin.B.Head; // os olhos ficam sempre à frente e acima da base da cabeça, para o lado em que se olha
-      if (HB) { HB.getWorldPosition(tmpA); const gy = S.fpYaw || 0, gx = Math.sin(gy), gz = -Math.cos(gy), dx = camPos.x - tmpA.x, dz = camPos.z - tmpA.z, f = dx * gx + dz * gz, l = clamp(dx * -gz + dz * gx, -.05, .05), ff = clamp(f, .11, .16);
-        camPos.x = tmpA.x + gx * ff - gz * l; camPos.z = tmpA.z + gz * ff + gx * l; camPos.y = Math.max(camPos.y, tmpA.y + .07); } }
+      if (HB) { HB.getWorldPosition(tmpA); const gy = S.fpYaw || 0, gx = Math.sin(gy), gz = -Math.cos(gy), dx = camPos.x - tmpA.x, dz = camPos.z - tmpA.z, f = dx * gx + dz * gz, l = clamp(dx * -gz + dz * gx, -.05, .05), ff = clamp(f, .11, .16) + (S.fpLg = (S.fpLg || 0) + ((gol ? clamp(Math.abs(human.pose.lunge || 0), 0, 1) : 0) - (S.fpLg || 0)) * Math.min(1, dt * 6)) * .16; // passo à frente: o olhar avança com o corpo
+        camPos.x = tmpA.x + gx * ff - gz * l; camPos.z = tmpA.z + gz * ff + gx * l; camPos.y = Math.max(camPos.y - (S.fpLg || 0) * .05, tmpA.y + .07); } }
     else camPos.set(human.pos.x, (human.model.hips.position.y + .78) * hScale(human) + bob + human.model.group.position.y * .8, human.pos.z + .05);
     // direção base: quadra adversária; quando a bola vem para você, a cabeça segue a bola (até olhar para cima no smash)
     tmpB.set(human.pos.x * .6, 1.35, human.pos.z - 9).sub(camPos).normalize();

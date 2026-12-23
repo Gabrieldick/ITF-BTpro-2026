@@ -164,7 +164,7 @@ function ceremonyTick(dt) {
   const pulso = t > T.up2 ? Math.max(0, Math.sin((t - T.up2) * 5.2)) * .07 * Math.exp(-Math.max(0, t - T.up2 - 2.2) * .8) : 0, perto = smooth(T.c2, T.c2 + .5, t) * (1 - up);
   _m.set(POD.x, CER.h1 + 1.88 * hm + pulso, POD.z + .12); if (perto > 0) { gc.y += .1 * perto; gc.z -= .06 * perto; } gc.lerp(_m, up);
   // no alto, o troféu fica exatamente entre as mãos que o seguram (posição real das mãos no quadro anterior)
-  let gp = gc; if (up > 0) { const M = rc.model, q = V(0, 0, 0); [M.armR, M.armL].forEach(h => q.addScaledVector(h.wrist.getWorldPosition(_m), .5)); q.y += .05; q.z += .03; gp = gc.clone().lerp(q, up); }
+  let gp = gc; if (up > 0) { const M = rc.model, q = V(0, 0, 0); [M.armR, M.armL].forEach(h => q.addScaledVector(h.wrist.getWorldPosition(_m), .5)); q.y += .1; q.z += .03; gp = gc.clone().lerp(q, up); }
   CER.cup.position.copy(gp); CER.cup.position.y -= CER.cup.userData.bh * .5; CER.cup.rotation.y = lerp(-Math.PI / 2, 0, smooth(T.c1, T.c2 + .4, t)) + (t > T.up2 ? Math.sin((t - T.up2) * .9) * .25 : 0);
   const tc = smooth(T.c1 - .5, T.c1 + .2, t) * (1 - smooth(T.c2 + .1, T.c2 + .8, t)); rc.forceYaw = Math.PI - tc * .95;
   if (t < T.c1) palmas(rc, t, .9 * smooth(0, .3, tt) * (1 - smooth(T.c1 - .5, T.c1 - .1, t))); else { seg(rc, gc, .09, smooth(T.c1 + .1, T.c2 - .15, t)); if (up > 0) { const x = lerp(gc.x, rc.pos.x + (pc ? .06 : 0), up); rc.cer.a.set(x - .1, gc.y, gc.z); rc.cer.b.set(x + .1, gc.y, gc.z); } }

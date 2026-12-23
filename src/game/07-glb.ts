@@ -34,7 +34,7 @@ const ROT_BONES = ['Hips', 'Spine', 'Spine1', 'Spine2', 'Neck', 'Head', 'LeftSho
 const FINGERS = ['Index', 'Middle', 'Ring', 'Pinky'];
 // pegada: a mão se orienta pelo cabo (palma no cabo, mão na diagonal), os dedos fecham em volta dele e a raquete encaixa no punho
 const CURL = { sign: 1, ps: 1, sx: 1, ga: 1.12, grip: [1.25, 1.45, 1.0], thumb: [1.0, .6, .5], relax: .3, pd: .031, fist: .95, q: new THREE.Quaternion() };
-const PALM = { angle: 1.5, walk: 1.4 }; // giro da mão livre no smash (rad) e andando solto (palma para o corpo, não para trás)
+const PALM = { angle: 1.5 - Math.PI, walk: 1.4 }; // giro da mão livre no smash (rad) e andando solto (palma para o corpo, não para trás)
 function attachSkin(p, gltf) {
   const root = SkeletonUtils.clone(gltf.scene);
   const holder = new THREE.Group(); holder.add(root); scene.add(holder);
@@ -567,7 +567,7 @@ function driveSkin(p) {
   // mão livre apontando a bola no smash: gira o punho (palma meio para cima / para o corpo)
   if ((p.prep || 0) > .02 && B[O + 'Hand']) {
     const h = B[O + 'Hand']; B[O + 'ForeArm'].getWorldPosition(_ka); h.getWorldPosition(_kb); _kc.subVectors(_kb, _ka).normalize();
-    _kq.setFromAxisAngle(_kc, p.prep * PALM.angle * (L ? -1 : 1)); h.getWorldQuaternion(_kq2); _kq.multiply(_kq2);
+    _kq.setFromAxisAngle(_kc, Math.min(1, p.prep) * PALM.angle * (L ? -1 : 1)); h.getWorldQuaternion(_kq2); _kq.multiply(_kq2);
     h.parent.getWorldQuaternion(_kq3); _kq3.invert().multiply(_kq); h.quaternion.copy(_kq3); h.updateMatrixWorld(true);
   }
   const l0 = m.legs[L ? 1 : 0], l1 = m.legs[L ? 0 : 1];
@@ -612,7 +612,7 @@ function driveSkin(p) {
     _gq.copy(hO.quaternion); orientBone(hO, Ho, _gF, _gP); _gq2.copy(hO.quaternion); hO.quaternion.copy(_gq).slerp(_gq2, g2); hO.updateMatrixWorld(true);
   }
   // mão livre: dedos meio fechados (relaxada); segurando a raquete, encostam na garganta
-  if (Ho) fecha(Ho, k.racket, 'garganta', g2, g2 > .995 && hO.getWorldPosition(_gW).distanceTo(_gT) < .005);
+  if (Ho) fecha(Ho, k.racket, 'garganta', g2, g2 > .995 && hO.getWorldPosition(_gW).distanceTo(_gT) < .005, Math.min(1, Math.max(0, p.prep || 0)));
 }
 // dedos: cada junta dobra até a falange encostar na raquete (nunca entra nela). O encaixe não muda em relação à mão, então é calculado uma vez
 const _fp = new THREE.Vector3(), _fa = new THREE.Vector3(), _fq = new THREE.Quaternion();
@@ -621,7 +621,7 @@ function livre(rk, pt, peca) { // distância com sinal do ponto à superfície (
   _fa.copy(pt); rk.worldToLocal(_fa); if (peca === 'cabo') return Math.hypot(_fa.x, _fa.z) - .0185 - RAIO;
   const w = Math.max(.02, .034 + (-_fa.y - .18) * .59), dx = Math.abs(_fa.x) - w, dz = Math.abs(_fa.z) - (-_fa.y > .26 ? .0145 : .0125); return Math.max(dx, dz) - RAIO;
 }
-function fecha(Hh, rk, peca, g, pode) {
+function fecha(Hh, rk, peca, g, pode, abre = 0) { // abre: mão espalmada (apontando a bola no smash)
   const key = peca + (Hh.lado || ''); let fit = (Hh.fit = Hh.fit || {})[key];
   if (!fit && pode) { fit = []; const byF = [], Q0 = Hh.fingers.map(F => F.b.quaternion.clone()); for (let i = 0; i < Hh.fingers.length; i += 3) byF.push(Hh.fingers.slice(i, i + 3));
     byF.forEach(D => D.forEach((F, i) => { const q0 = F.b.quaternion.clone(), nx = D[i + 1], len = nx ? nx.b.position.length() : D[i].b.position.length() * .8, dir = (nx ? nx.b.position : D[i].b.position).clone(); if (!nx) dir.multiplyScalar(.8);
@@ -635,7 +635,7 @@ function fecha(Hh, rk, peca, g, pode) {
       F.b.quaternion.copy(q0).multiply(_fq.setFromAxisAngle(F.ax, best * CURL.sign)); F.b.updateMatrixWorld(true); fit.push(best); }));
     Hh.fingers.forEach((F, i) => { F.b.quaternion.copy(Q0[i]); });
     Hh.fit[key] = fit; }
-  Hh.fingers.forEach((F, i) => { if (fit && fit[i].isQuaternion) { _fq.setFromAxisAngle(F.ax, CURL.relax * .5 * CURL.sign).slerp(fit[i], g); F.b.quaternion.multiply(_fq); F.b.updateMatrixWorld(true); return; } const rl = F.thumb ? CURL.relax * .5 : CURL.relax, c = fit ? rl + (fit[i] - rl) * g : peca === 'cabo' ? (F.thumb ? .4 : .8) : rl; F.b.quaternion.multiply(_fq.setFromAxisAngle(F.ax, c * CURL.sign)); F.b.updateMatrixWorld(true); });
+  Hh.fingers.forEach((F, i) => { if (fit && fit[i].isQuaternion) { _fq.setFromAxisAngle(F.ax, CURL.relax * .5 * CURL.sign).slerp(fit[i], g); F.b.quaternion.multiply(_fq); F.b.updateMatrixWorld(true); return; } const rl = (F.thumb ? CURL.relax * .5 : CURL.relax) * (1 - abre * .85), c = fit ? rl + (fit[i] - rl) * g : peca === 'cabo' ? (F.thumb ? .4 : .8) : rl; F.b.quaternion.multiply(_fq.setFromAxisAngle(F.ax, c * CURL.sign)); F.b.updateMatrixWorld(true); });
 }
 const _gU = new THREE.Vector3(), _gV = new THREE.Vector3();
 // giro da empunhadura em volta do cabo: na espera acompanha o antebraço; muda devagar, sem dar volta

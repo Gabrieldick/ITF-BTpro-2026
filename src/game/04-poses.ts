@@ -22,7 +22,7 @@ const ACT = {
   // abre primeiro (hp) e o tronco vem depois; contato com o braço esticado na frente, terminação cruzando o corpo até o
   // lado esquerdo e aterrissagem equilibrada (joelhos cedem)
   smash: [READY,
-    P({ wr: -.8, rh: [.32, .68, .18], rp: [.8, .9, .1], wx: .75, lh: [-.05, 1.05, -.32], lp: [-.6, 0, .6], tw: -.55, hp: -.38, lean: -.28, bend: -.12, crouch: .2, stag: .25 }), // armado: raquete "na mochila", inclinada atrás da cabeça (nem em pé, nem reta para baixo)
+    P({ wr: -.9, rh: [.4, .5, .2], rp: [.6, -.7, .5], wx: .35, lh: [-.05, 1.05, -.32], lp: [-.6, 0, .6], tw: -.55, hp: -.38, lean: -.34, bend: -.14, crouch: .24, stag: .28 }), // armado: raquete em pé ao lado da cabeça, cotovelo para trás, tronco inclinado para trás
     P({ wr: -1, rh: [.1, .5, .2], rp: [.3, 1.0, .1], wx: .1, lh: [-.12, .85, -.3], lp: [-.6, 0, .6], tw: -.72, hp: -.02, lean: -.3, bend: -.1, crouch: .1, stag: .2 }),
     P({ rh: [.16, 1.02, -.28], rp: [.5, .3, .1], wx: .2, wr: -1.6, lh: [-.24, .38, -.1], lp: [-.8, -.3, .3], tw: -.12, hp: .24, lean: -.02, bend: -.05, crouch: .04 }),
     P({ rh: [-.22, .05, -.28], rp: [.7, .2, -.3], wx: .5, wr: -1.4, lh: [-.25, .22, .08], lp: [-.8, -.5, 0], tw: .3, hp: .42, lean: .5, bend: .05, crouch: .26 }),
@@ -40,9 +40,9 @@ const ACT = {
     P({ rh: [.24, .27, -.54], rp: [.9, 0, .2], wx: -.8, wr: 1.55, lh: [-.15, .29, -.21], lp: [-.9, -.5, 0], tw: 0, lean: .45, crouch: .26, lunge: .58 }),
     READY],
   defesa: [READY,
-    P({ rh: [.3, .34, -.3], rp: [.8, -.7, .2], wx: 1.25, wr: .8, lh: [-.1, .32, -.3], lp: [-.9, -.5, 0], tw: -.2, lean: .38, bend: .12, crouch: .28, lunge: .7 }),
+    P({ rh: [.44, .34, -.14], rp: [.8, -.7, .2], wx: 1.25, wr: .8, lh: [-.02, .34, -.34], lp: [-.9, -.5, 0], tw: -.44, hp: -.18, lean: .32, bend: .1, crouch: .24, lunge: .4 }),
     P({ rh: [.34, .3, -.46], rp: [.8, -.7, .1], wx: 1.15, wr: .8, lh: [-.16, .32, -.24], lp: [-.9, -.5, 0], tw: -.05, lean: .42, bend: .15, crouch: .3, lunge: .75 }),
-    P({ rh: [.32, .33, -.5], rp: [.8, -.7, .1], wx: 1.2, wr: .8, lh: [-.16, .32, -.24], lp: [-.9, -.5, 0], tw: .02, lean: .4, bend: .12, crouch: .28, lunge: .7 }),
+    P({ rh: [.16, .5, -.6], rp: [.7, -.7, 0], wx: 1.05, wr: .9, lh: [-.26, .36, -.12], lp: [-.9, -.5, 0], tw: .2, hp: .12, lean: .3, bend: .06, crouch: .2, lunge: .6 }),
     READY],
 };
 // variações: curta/defesa alta (raquete em pé, bloqueio) e baixa (raquete por baixo, cavando); smash curto, angulado, de costas e em salto
@@ -65,9 +65,9 @@ Object.assign(ACT, {
     P({ rh: [.22, .12, -.62], rp: [.9, -.6, .2], wx: 1.25, wr: .9, lh: [-.28, .3, -.1], lp: [-.9, -.5, 0], tw: .05, lean: .52, crouch: .34, lunge: .75 }),
     READY],
   defesa_alta: [READY,
-    P({ rh: [.32, .7, -.3], rp: [.8, -.3, .2], wx: .6, wr: .8, lh: [-.1, .45, -.3], lp: [-.9, -.4, 0], tw: -.2, lean: .15, bend: .08, crouch: .14, lunge: .35 }),
+    P({ rh: [.42, .68, -.14], rp: [.8, -.3, .2], wx: .6, wr: .8, lh: [-.04, .48, -.34], lp: [-.9, -.4, 0], tw: -.4, hp: -.15, lean: .12, bend: .06, crouch: .16, lunge: .2 }),
     P({ rh: [.34, .74, -.48], rp: [.8, -.3, .1], wx: .5, wr: .8, lh: [-.16, .45, -.24], lp: [-.9, -.4, 0], tw: -.05, lean: .18, bend: .1, crouch: .16, lunge: .45 }),
-    P({ rh: [.32, .7, -.5], rp: [.8, -.3, .1], wx: .55, wr: .8, lh: [-.16, .42, -.24], lp: [-.9, -.4, 0], tw: .02, lean: .18, bend: .08, crouch: .16, lunge: .4 }),
+    P({ rh: [.18, .66, -.6], rp: [.7, -.4, 0], wx: .8, wr: .8, lh: [-.24, .42, -.14], lp: [-.9, -.4, 0], tw: .16, hp: .1, lean: .2, bend: .04, crouch: .14, lunge: .36 }),
     READY],
   // defesa baixa: joelhos bem dobrados (afundo), raquete perto dos joelhos com a face aberta e o golpe subindo; a mão
   // livre abre longe do corpo para equilibrar
@@ -75,14 +75,14 @@ Object.assign(ACT, {
   // só que mais alta (bola de smash na altura da cintura/peito), base mais baixa e bloqueio curto; a de backhand continua
   // sendo a defesa espelhada (com as duas mãos)
   defesa_fh: [READY,
-    P({ rh: [.32, .4, -.26], rp: [.4, -.5, .3], wx: -.2, wr: 1.5, lh: [-.1, .32, -.3], lp: [-.9, -.5, 0], tw: -.25, lean: .36, bend: .08, crouch: .27, lunge: .6 }),
+    P({ rh: [.5, .38, -.06], rp: [.6, -.5, .4], wx: -.1, wr: 1.4, lh: [-.04, .36, -.36], lp: [-.9, -.5, 0], tw: -.46, hp: -.18, lean: .3, bend: .06, crouch: .24, lunge: .35 }),
     P({ rh: [.3, .4, -.48], rp: [.9, 0, .2], wx: -.45, wr: 1.5, lh: [-.16, .32, -.24], lp: [-.9, -.5, 0], tw: -.05, lean: .42, bend: .1, crouch: .3, lunge: .75 }),
-    P({ rh: [.27, .44, -.55], rp: [.9, 0, .2], wx: -.45, wr: 1.45, lh: [-.17, .32, -.22], lp: [-.9, -.5, 0], tw: .04, lean: .4, bend: .08, crouch: .28, lunge: .7 }),
+    P({ rh: [.1, .62, -.58], rp: [.8, -.2, 0], wx: -.1, wr: 1.25, lh: [-.28, .36, -.1], lp: [-.9, -.5, 0], tw: .24, hp: .14, lean: .3, bend: .04, crouch: .2, lunge: .6 }),
     READY],
   defesa_alta_fh: [READY,
-    P({ rh: [.32, .7, -.3], rp: [0, -1, 0], wx: 1.0, wr: .15, lh: [-.1, .45, -.3], lp: [-.9, -.4, 0], tw: -.2, lean: .15, bend: .08, crouch: .14, lunge: .35 }),
+    P({ rh: [.42, .7, -.14], rp: [.3, -1, .1], wx: .9, wr: .1, lh: [-.04, .48, -.36], lp: [-.9, -.4, 0], tw: -.42, hp: -.16, lean: .1, bend: .06, crouch: .16, lunge: .2 }),
     P({ rh: [.3, .72, -.48], rp: [0, -1, 0], wx: 1.2, wr: 0, lh: [-.16, .45, -.24], lp: [-.9, -.4, 0], tw: -.05, lean: .18, bend: .1, crouch: .16, lunge: .45 }),
-    P({ rh: [.28, .68, -.52], rp: [0, -1, 0], wx: 1.2, wr: 0, lh: [-.16, .42, -.24], lp: [-.9, -.4, 0], tw: .02, lean: .18, bend: .08, crouch: .16, lunge: .4 }),
+    P({ rh: [.12, .66, -.6], rp: [0, -1, 0], wx: 1.4, wr: .1, lh: [-.26, .4, -.14], lp: [-.9, -.4, 0], tw: .2, hp: .12, lean: .22, bend: .04, crouch: .14, lunge: .36 }),
     READY],
   defesa_baixa: [READY,
     P({ rh: [.36, .02, -.2], rp: [.8, -.7, -.3], wx: -.9, wr: 1.55, lh: [-.4, .22, -.14], lp: [-.9, -.5, 0], tw: -.25, hp: -.1, lean: .5, bend: .15, crouch: .4, lunge: .82 }),
@@ -100,10 +100,10 @@ Object.assign(ACT, {
   // encontra a bola na altura da cabeça e termina com a mão na frente do corpo e a raquete apontando para a rede;
   // quem gira é o punho (troca o lado da face e escova a bola em topspin), o braço quase não sai do lugar
   smash_ventaglio: [READY,
-    P({ rh: [-.28, .48, -.3], rp: [-.32, -.3, -.5], wx: -.8, wr: -3.1, lh: [.12, .42, -.3], lp: [-.9, -.4, 0], tw: .5, lean: .18, bend: -.06, crouch: .2, lunge: -.25 }),
-    P({ rh: [-.32, .6, -.45], rp: [-.5, .2, -.2], wx: -.2, wr: -3.1, lh: [.05, .42, -.3], lp: [-.9, -.4, 0], tw: .42, lean: .14, bend: -.03, crouch: .16, lunge: -.2 }),
+    P({ rh: [-.36, .3, -.16], rp: [-.4, -.4, -.4], wx: -1.0, wr: -3.0, lh: [.02, .4, -.34], lp: [-.9, -.4, 0], tw: .66, hp: .2, lean: .24, bend: -.06, crouch: .3, lunge: -.2 }),
+    P({ rh: [-.38, .5, -.36], rp: [-.5, .1, -.3], wx: -.5, wr: -3.0, lh: [-.04, .42, -.28], lp: [-.9, -.4, 0], tw: .5, hp: .14, lean: .17, bend: -.04, crouch: .2, lunge: -.2 }),
     P({ rh: [-.25, .72, -.55], rp: [-.4, .5, .1], wx: -1, wr: -2.5, lh: [-.1, .4, -.25], lp: [-.9, -.3, .1], tw: .25, lean: .1, crouch: .1, lunge: -.1 }),
-    P({ rh: [0, .58, -.62], rp: [.2, .3, .2], wx: -.4, wr: .3, lh: [-.22, .35, -.1], lp: [-.8, -.5, 0], tw: -.1, lean: .22, crouch: .14 }),
+    P({ rh: [.22, .56, -.54], rp: [.3, .1, .2], wx: -.1, wr: .4, lh: [-.34, .36, .04], lp: [-.8, -.5, 0], tw: -.34, hp: -.12, lean: .2, crouch: .12 }),
     READY],
   // golpe do saque: da posição de troféu a raquete cai atrás das costas, as pernas empurram (corpo sobe), o tronco gira,
   // o contato sai com o braço todo esticado e a terminação cruza o corpo até o lado esquerdo, com o peso indo para a frente
@@ -193,16 +193,16 @@ ACT.smash_gancho = [READY, ACT.smash[1], ACT.smash[2], P({ ...GANCHO[3], yw: -.4
 // voleio de forehand (bola no peito, lado da raquete): curto e compacto, quase só braço e raquete; a raquete sobe um
 // pouco atrás do ombro (sem girar o corpo), o contato é na frente com um passo de leve e a mão livre abre para equilibrar
 ACT.smash_vfh = [READY,
-  P({ rh: [.44, .48, -.12], rp: [.9, -.5, -.6], wx: .3, wr: -1, lh: [-.12, .46, -.42], lp: [-.9, -.3, .1], tw: -.32, hp: -.12, lean: .2, crouch: .16, lunge: .15 }),
+  P({ rh: [.52, .5, .08], rp: [.9, -.5, -.4], wx: .3, wr: -.9, lh: [-.06, .5, -.46], lp: [-.9, -.3, .1], tw: -.55, hp: -.26, lean: .16, crouch: .2, lunge: .1 }),
   P({ rh: [.3, .5, -.5], rp: [.9, -.5, -.4], wx: -.5, wr: -1.15, lh: [-.3, .4, -.18], lp: [-.9, -.4, 0], tw: .02, hp: .08, lean: .27, crouch: .18, lunge: .42 }),
-  P({ rh: [.2, .46, -.54], rp: [.3, -.5, -.4], wx: 1, wr: .2, lh: [-.3, .36, -.12], lp: [-.9, -.4, 0], tw: .1, hp: .1, lean: .26, crouch: .17, lunge: .35 }),
+  P({ rh: [-.08, .54, -.5], rp: [.1, -.5, -.4], wx: 1.1, wr: .35, lh: [-.34, .34, -.02], lp: [-.9, -.4, 0], tw: .44, hp: .24, lean: .27, crouch: .16, lunge: .36 }),
   READY];
 // voleio de backhand: o braço cruza o corpo e os ombros giram (ombro da raquete para a frente); a mão livre acompanha a
 // raquete na preparação e solta para trás no contato; contato na frente, terminação curta
 ACT.smash_vbh = [READY,
-  P({ rh: [-.2, .5, -.24], rp: [-.3, -.7, -.6], wx: 1.1, wr: -1.6, lh: [-.1, .48, -.34], lp: [-.9, -.4, 0], tw: .42, hp: .15, yw: .2, lean: .2, crouch: .16, lunge: -.2 }),
+  P({ rh: [-.32, .46, -.1], rp: [-.3, -.7, -.6], wx: 1.1, wr: -1.6, lh: [-.2, .46, -.24], lp: [-.9, -.4, 0], tw: .64, hp: .26, yw: .3, lean: .18, crouch: .2, lunge: -.15 }),
   P({ rh: [-.36, .5, -.48], rp: [-.4, -.7, -.5], wx: .1, wr: -1.6, lh: [-.36, .34, .06], lp: [-.9, -.5, .3], tw: .2, hp: .1, yw: .15, lean: .26, crouch: .18, lunge: -.45 }),
-  P({ rh: [-.4, .48, -.5], rp: [-1, -.9, -.5], wx: 1, wr: -1.6, lh: [-.38, .32, .1], lp: [-.9, -.5, .3], tw: .1, hp: .05, yw: .1, lean: .25, crouch: .17, lunge: -.38 }),
+  P({ rh: [-.06, .62, -.6], rp: [-.6, -.8, -.3], wx: .8, wr: -1.6, lh: [-.44, .36, .2], lp: [-.9, -.5, .3], tw: -.12, hp: -.04, yw: .02, lean: .24, crouch: .15, lunge: -.36 }),
   READY];
 // contra-voleio / bloqueio reflexo (quase sem tempo): nenhuma preparação — a raquete só vai para a frente do corpo e
 // bloqueia; recupera logo. Também na defesa (espelhado no backhand)
