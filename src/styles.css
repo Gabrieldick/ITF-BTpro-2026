@@ -1648,3 +1648,23 @@ body.hud-clean:not(.touch):not(.in-menu) #tr::after { content: 'H mostra as info
 .sp-rel { display: grid; grid-template-columns: auto 1fr; gap: 10px; align-items: center; } .sp-rel .bar, .sp-meta .bar { height: 7px; }
 .sp-metas { display: grid; gap: 5px; }
 .sp-meta { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 3px 10px; align-items: center; font-size: 13px; } .sp-meta.ok { opacity: .7; }
+
+/* ---------- cards do início com cenas do próprio jogo ---------- */
+#menu .tiles .tile { position: relative; overflow: hidden; isolation: isolate; color: #fff; min-height: 122px; text-shadow: 0 2px 10px rgba(0, 0, 0, .75); }
+#menu .tiles .tile::before { content: ''; position: absolute; inset: 0; z-index: -2; background: var(--cena) var(--foco, center) / cover no-repeat; transition: transform .45s cubic-bezier(.2, .8, .2, 1); }
+#menu .tiles .tile::after { content: ''; position: absolute; inset: 0; z-index: -1; background: linear-gradient(to top, rgba(4, 12, 34, .92) 0%, rgba(4, 12, 34, .55) 38%, rgba(4, 12, 34, .06) 78%); transition: opacity .25s; }
+#menu .tiles .tile:hover::before, #menu .tiles .tile:focus-visible::before { transform: scale(1.07); }
+#menu .tiles .tile:hover::after, #menu .tiles .tile:focus-visible::after { opacity: .82; }
+#menu .tiles .tile small { opacity: .95; }
+#menu .tiles .tile-main { min-height: 252px; }
+#menu .tiles .tile-main::after { background: linear-gradient(to top, rgba(4, 12, 34, .88) 0%, rgba(4, 12, 34, .3) 45%, transparent 75%), linear-gradient(100deg, rgba(30, 139, 255, .5), transparent 55%); }
+#btnPlay.tile { --cena: url('./img/menu/jogar.webp'); --foco: 50% 0%; }
+#btnCareer.tile { --cena: url('./img/menu/carreira.webp'); --foco: 50% 15%; }
+#btnChamp.tile { --cena: url('./img/menu/campeonato.webp'); --foco: 50% 30%; }
+#btnOnline.tile { --cena: url('./img/menu/online.webp'); --foco: 50% 45%; }
+#btnDrill.tile { --cena: url('./img/menu/treino.webp'); --foco: 50% 60%; }
+@media (max-width: 900px), (max-height: 640px) { #menu .tiles .tile { min-height: 92px; } #menu .tiles .tile-main { min-height: 160px; } }
+@media (max-height: 520px) { #menu .tiles .tile { min-height: 74px; } #menu .tiles .tile-main { min-height: 156px; } }
+@media (prefers-reduced-motion: reduce) { #menu .tiles .tile::before { transition: none; } #menu .tiles .tile:hover::before { transform: none; } }
+body.hub-page #menu #appVer { display: none; } /* a versão já está no pé do menu lateral */
+@media (max-width: 900px) { body.hub-page #menu #appVer { display: inline; } }
