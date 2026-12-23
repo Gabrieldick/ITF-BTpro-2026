@@ -70,8 +70,9 @@ function mateCall(incoming, dt) {
     if (l.z > 0 && d < 1.4) { // só avisa quando a bola vem perto da linha
       const lv = mate.char ? attrOf(mate.char.a, 'leitura') : 75, err = Math.abs(d) < .25 ? clamp((100 - lv) / 100 * (1 - Math.abs(d) / .25) * .6, 0, .35) : 0;
       const out = (d < 0) !== (Math.random() < err);
-      MCALL.txt = callVoice(out ? 'fora' : 'dentro', mate); bx.dataset.s = out ? 'out' : 'in'; MCALL.p = mate; MCALL.who = S.hitId;
-      { const y = ball.pos.y - C.ballR, vy = ball.vel.y, g = 9.81; MCALL.t = clamp((vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * y))) / g + .5, 1.3, 4); } // fica até a bola cair
+      const dele = !out && assignee(0) === mate; // a bola é dele e vai dentro: ele só diz que vai ("Minha!", na 1ª pessoa), sem dizer que é boa
+      if (!dele || S.settings.cam === '1p') { MCALL.txt = callVoice(out ? 'fora' : dele ? 'minha' : 'dentro', mate); bx.dataset.s = out ? 'out' : dele ? 'mate' : 'in'; MCALL.p = mate; MCALL.who = S.hitId;
+      { const y = ball.pos.y - C.ballR, vy = ball.vel.y, g = 9.81; MCALL.t = clamp((vy + Math.sqrt(Math.max(0, vy * vy + 2 * g * y))) / g + .5, 1.3, 4); } } // fica até a bola cair
     }
   }
   // ponto da dupla: o parceiro vibra ("Vamossss!") ou, se o ponto foi seu, elogia ("Monstro!"); nem todo ponto, para não cansar
